@@ -13,7 +13,7 @@ const at = (px, py, y = 0) => new THREE.Vector3((px - 278) * M, y, -(1525 - py) 
 
 const ROOMS = [
   { id: 'living', note: 'Sofa, TV wall and balcony doors', name: 'Living', pos: [470, 900], look: [545, 330, 1.2], box: [290, 314, 731, 760] },
-  { id: 'dining', note: 'Table for six by the light wall', name: 'Dining', pos: [352, 1300], look: [720, 800, 1.1], box: [290, 760, 845, 1165] },
+  { id: 'dining', note: 'Table for six by the light wall', name: 'Dining', pos: [440, 1290], look: [720, 800, 1.1], box: [290, 760, 845, 1165] },
   { id: 'kitchen', note: 'Island, hob and garden window', name: 'Kitchen', pos: [400, 1140], look: [860, 1330, 1.15], box: [290, 1165, 945, 1520] },
   { id: 'hall', note: 'Leads to both bedrooms', name: 'Hallway', pos: [770, 775], look: [1060, 772, 1.3], box: [731, 691, 1068, 853] },
   { id: 'bed2', note: 'Double bed and wardrobe', name: 'Bedroom 2', pos: [1003, 640], look: [890, 300, 1.05], box: [731, 190, 1068, 691] },
@@ -21,10 +21,11 @@ const ROOMS = [
   { id: 'bath1', note: 'Walk-in shower', name: 'Main bathroom', pos: [1135, 992], look: [1310, 1160, 1.05], box: [1068, 956, 1432, 1190] },
   { id: 'bath2', note: 'Wide mirror and black shower', name: 'Bathroom 2', pos: [892, 885], look: [1012, 1078, 1.12], box: [850, 853, 1068, 1190] },
   { id: 'balcony', note: 'Off the living room', name: 'Balcony', pos: [424, 262], look: [424, 100, 1.4], box: [290, 190, 561, 314] },
+  { id: 'entry', note: 'Main door', name: 'Entrance', pos: [545, 1165], look: [318, 1262, 1.2], box: [290, 1190, 500, 1428] },
 ];
 const DESIGNS = {
-  a: { name: 'Golden Oak', dir: '', empty: '', living: 'Sofa, TV wall and balcony doors', dining: 'Table for six by the light wall', kitchen: 'Island, hob and garden window' },
-  c: { name: 'Walnut Café', dir: 'c/', empty: 'c/', living: 'Walnut TV unit, shelf and olive tree', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools' },
+  a: { name: 'Show Unit', dir: '', empty: '', living: 'Sofa, TV wall and balcony doors', dining: 'Table for six by the light wall', kitchen: 'Island, hob and garden window', entry: 'Main door, with free wall beside it' },
+  c: { name: 'Walnut Café', dir: 'c/', empty: 'c/', living: 'Olive corner sofa and walnut table', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools', entry: 'Shoe cabinet and big mirror' },
 };
 const PROBES = {
   main: { at: [600, 800, 1.35], box: [301, 323, 839, 1408, 2.85] },
@@ -35,7 +36,7 @@ const PROBES = {
   bath2: { at: [940, 1000, 1.4], box: [862, 863, 1057, 1181, 2.5] },
 };
 
-const state = { design: 'a', mode: 'over', hour: 19.25, lamps: true, furn: true, tape: false };
+const state = { design: 'a', mode: 'over', hour: 19.25, lamps: true, furn: true };
 const U = {
   uDay: { value: new THREE.Color(1, 1, 1) }, uLamp: { value: 1 },
   lmDayFixed: { value: null }, lmLampFixed: { value: null }, lmDayWet: { value: null }, lmLampWet: { value: null }, lmDayLoose: { value: null }, lmLampLoose: { value: null },
@@ -210,12 +211,12 @@ function makeMaterial(name, room, group, defs, means) {
   if (k === 'glass') Object.assign(m, { transparent: true, opacity: d.op, depthWrite: false, side: THREE.DoubleSide });
   if (k === 'frost') { m.emissive = lin([170, 200, 220]); m.userData.sky = .9; }
   if (k === 'sheer') { Object.assign(m, { transparent: true, opacity: .86, side: THREE.DoubleSide, depthWrite: true }); m.emissive = lin([250, 246, 238]); m.userData.sky = .42; }
-  if (k === 'probe' || name === 'curtain') m.side = THREE.DoubleSide;
+  if (k === 'probe' || name.startsWith('curtain')) m.side = THREE.DoubleSide;
   if (name === 'paper') { m.emissive = lin([255, 224, 178]); m.side = THREE.DoubleSide; m.userData.paper = true; }
   if (k === 'probe') o.vary = d.vary || 0;
   if (name === 'tile') { o.planar = floorMirror; o.floor = true; }
   if (k === 'mirror') {
-    const def = !mirrors[room] && { master: [at(1421, 780, 1.3).add(new THREE.Vector3(-.079, 0, 0)), new THREE.Vector3(-1, 0, 0)], bath1: [at(1130, 1181, 1.5).add(new THREE.Vector3(0, 0, -.034)), new THREE.Vector3(0, 0, -1)], bath2: [at(1057, 905, 1.5).add(new THREE.Vector3(-.0465, 0, 0)), new THREE.Vector3(-1, 0, 0)] }[room];
+    const def = !mirrors[room] && { master: [at(1421, 780, 1.3).add(new THREE.Vector3(-.079, 0, 0)), new THREE.Vector3(-1, 0, 0)], bath1: [at(1130, 1181, 1.5).add(new THREE.Vector3(0, 0, -.034)), new THREE.Vector3(0, 0, -1)], bath2: [at(1057, 905, 1.5).add(new THREE.Vector3(-.0465, 0, 0)), new THREE.Vector3(-1, 0, 0)], main: [at(301, 1215, 1.5).add(new THREE.Vector3(.122, 0, 0)), new THREE.Vector3(1, 0, 0)] }[room];
     if (def) { mirrors[room] = o.planar = new Planar(def[0], def[1], low ? .6 : .85); m.color.set(0xe8eceb); m.roughness = 0; }
   }
   patch(m, o); litMaterials.push(m); (envUsers[probe] ||= []).push(m);
@@ -438,7 +439,7 @@ function applyShift() { if (outside() || fly) camera.setViewOffset(view.w, view.
 function setFov() { const a = view.w / view.h; camera.aspect = a; camera.fov = outside() ? 42 : a < .8 ? 76 : a < 1.2 ? 72 : 60; camera.updateProjectionMatrix(); applyShift(); }
 function setMode(m) {
   state.mode = m; document.body.classList.remove('over', 'plan', 'card', 'walking'); document.body.classList.add(m === 'walk' ? 'walking' : m);
-  $('over').setAttribute('aria-pressed', m === 'over'); $('plan').setAttribute('aria-pressed', m === 'plan'); $('walk').textContent = m === 'walk' ? 'Leave walk' : 'Walk inside'; $('tape').hidden = m === 'card'; $('mapbtn').hidden = m !== 'walk';
+  $('over').setAttribute('aria-pressed', m === 'over'); $('plan').setAttribute('aria-pressed', m === 'plan'); $('walk').textContent = m === 'walk' ? 'Leave walk' : 'Walk inside'; $('mapbtn').hidden = m !== 'walk';
   $('card').hidden = m !== 'card'; openPanel(null); layout();
 }
 function layout() {
@@ -450,7 +451,7 @@ function layout() {
 function sizeUp() { renderer.setPixelRatio(ratio); renderer.setSize(view.w, view.h, false); const w = view.w * ratio, h = view.h * ratio; floorMirror.resize(w, h); for (const k in mirrors) mirrors[k].resize(w, h); setFov(); wake(); }
 function toOut(mode) {
   if (state.mode === mode && !fly) return;
-  const inside = !outside(), from = visited?.r; path = []; endLook = null; clearTape(); setMode(mode); dress();
+  const inside = !outside(), from = visited?.r; path = []; endLook = null; setMode(mode); dress();
   if (inside && from) { const c = from.box, p = at((c[0] + c[2]) / 2, (c[1] + c[3]) / 2, 6); camera.position.copy(p); camera.lookAt(p.x, 0, p.z - .01); }
   const p = outPose(mode), tgt = TARGET[mode], q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p, tgt, new THREE.Vector3(0, 1, 0)));
   orbit.enabled = false;
@@ -462,14 +463,14 @@ function openCard(r) {
   if (state.mode === 'card') { place(r); nameCard(r); step(.001); wake(); return; }
   if (fly) { const f = fly; fly = null; camera.position.copy(f.p1); camera.quaternion.copy(f.q1); f.done(); }
   opener = document.activeElement; draw(); const b = $('blur'); b.width = Math.min(900, canvas.width); b.height = Math.round(b.width * canvas.height / canvas.width); b.getContext('2d').drawImage(canvas, 0, 0, b.width, b.height);
-  cardFrom = outside() ? state.mode : 'plan'; orbit.enabled = false; clearTape(); canvas.style.opacity = 0; place(r); nameCard(r); setMode('card'); dress(); step(.001); draw();
+  cardFrom = outside() ? state.mode : 'plan'; orbit.enabled = false; canvas.style.opacity = 0; place(r); nameCard(r); setMode('card'); dress(); step(.001); draw();
   requestAnimationFrame(() => requestAnimationFrame(() => { canvas.style.opacity = ''; })); $('shut').focus({ preventScroll: true }); wake();
 }
 let cardFrom = 'plan';
-function nameCard(r) { $('cardname').textContent = r.name; $('cardnote').textContent = r.note; $('cardno').textContent = 'Room ' + (ROOMS.indexOf(r) + 1) + ' of 9'; }
+function nameCard(r) { $('cardname').textContent = r.name; $('cardnote').textContent = r.note; $('cardno').textContent = 'Room ' + (ROOMS.indexOf(r) + 1) + ' of ' + ROOMS.length; }
 function closeCard() { const m = cardFrom; setMode(m); dress(); camera.position.copy(outPose(m)); orbit.target.copy(TARGET[m]); orbit.enabled = true; camera.lookAt(TARGET[m]); orbit.update(); opener?.focus?.({ preventScroll: true }); wake(); }
 function enterWalk(r) {
-  orbit.enabled = false; fly = null; clearTape(); if (r) place(r); setMode('walk'); dress(); canvas.focus({ preventScroll: true }); wake();
+  orbit.enabled = false; fly = null; if (r) place(r); setMode('walk'); dress(); canvas.focus({ preventScroll: true }); wake();
 }
 function goTo(pos, look) {
   const dest = centre(nearest(pos)); path = route(me, dest); endLook = look ? angles(dest, look) : null;
@@ -494,7 +495,6 @@ canvas.addEventListener('pointermove', e => {
 const up = e => {
   if (!ptr.delete(e.pointerId) || e.type === 'pointercancel' || moved > 8 || multi || fly) return;
   const h = pick(e.clientX, e.clientY); if (!h) return;
-  if (state.tape && state.mode !== 'card') return tapeAt(h.point);
   if (state.mode === 'walk') return goTo(h.point.clone().setY(EYE), null);
   if (outside()) { const r = roomAt(h.point); if (r) openCard(r); }
 };
@@ -512,23 +512,11 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
   if (touch) document.body.classList.add('touch');
 }
 
-/* ---------- measuring tape ---------- */
-const tape = { a: null, objs: new THREE.Group() }; scene.add(tape.objs);
-const tapeMat = new THREE.MeshBasicMaterial({ color: '#e0662a', depthTest: false, transparent: true, toneMapped: false });
-const say = t => { $('tapeinfo').hidden = !t; $('tapeinfo').textContent = t || ''; };
-function clearTape() { tape.a = null; for (const o of [...tape.objs.children]) { o.geometry.dispose(); tape.objs.remove(o); } $('tapeend').hidden = !state.tape || state.mode === 'card'; say(state.tape && state.mode !== 'card' ? 'Tap the first point' : ''); }
-function dot(p) { const d = new THREE.Mesh(new THREE.SphereGeometry(outside() ? .06 : .018, 16, 12), tapeMat); d.position.copy(p); d.renderOrder = 9; tape.objs.add(d); }
-function tapeAt(p) {
-  if (!tape.a) { clearTape(); tape.a = p.clone(); dot(p); say('Now tap the second point'); } else {
-    const a = tape.a, L = a.distanceTo(p); dot(p); const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, L, 8), tapeMat), r = outside() ? .02 : .005; c.scale.set(r, 1, r);
-    c.position.copy(a).lerp(p, .5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.clone().sub(a).normalize()); c.renderOrder = 9; tape.objs.add(c); tape.a = null;
-    const inch = Math.round(L / .0254); say(`About ${L.toFixed(2)} m (${Math.floor(inch / 12)} ft ${inch % 12} in). Tap again to start over`);
-  } wake();
-}
+const say = t => { $('notice').hidden = !t; $('notice').textContent = t || ''; };
 
 /* ---------- buttons, dots, map ---------- */
 const num = r => String(ROOMS.indexOf(r) + 1).padStart(2, '0');
-const probeRoom = (px, py) => [ROOMS[3], ...ROOMS].find(({ box: b }) => px >= b[0] && px <= b[2] && py >= b[1] && py <= b[3]);
+const probeRoom = (px, py) => [ROOMS[3], ROOMS[9], ...ROOMS].find(({ box: b }) => px >= b[0] && px <= b[2] && py >= b[1] && py <= b[3]);
 const roomAt = v => probeRoom(v.x / M + 278, 1525 + v.z / M);
 $('list').innerHTML = ROOMS.map(r => `<button id="go-${r.id}"><span>${num(r)}</span>${r.name}</button>`).join('');
 $('dots').innerHTML = ROOMS.map(r => `<button id="dot-${r.id}" aria-label="${r.name}"><i>${num(r)}</i><figure><img alt="" data-t="${r.id}"><figcaption>${r.name}</figcaption></figure></button>`).join('');
@@ -546,7 +534,7 @@ const relight = () => { applyLight(); clearTimeout(probeTimer); probeTimer = set
 const clockText = h => { const m = Math.round(h * 60 / 5) * 5, H = Math.floor(m / 60); return `${H % 12 || 12}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
 $('sun').oninput = e => { state.hour = +e.target.value; $('clock').textContent = clockText(state.hour); e.target.setAttribute('aria-valuetext', clockText(state.hour)); relight(); };
 $('lamps').onclick = () => { state.lamps = !state.lamps; $('lamps').setAttribute('aria-pressed', state.lamps); relight(); };
-const settled = () => { makeGrid(); furnish(); if (!free(me.x, me.z)) me.copy(centre(nearest(me))); path = []; clearTape(); relight(); };
+const settled = () => { makeGrid(); furnish(); if (!free(me.x, me.z)) me.copy(centre(nearest(me))); path = []; say(''); relight(); };
 $('furn').onclick = async () => {
   if (busy) return; busy = true; const d = DESIGNS[state.design];
   try {
@@ -570,13 +558,11 @@ async function chooseDesign(id) {
       const tell = setInterval(() => say(`Setting up ${d.name}, ${Math.min(99, Math.round((got - from) / sum * 100))}%`), 120);
       try { await (d.gltf || d.parts ? fetchMaps(d) : fetchDesign(id)); } finally { clearInterval(tell); }
     }
-    await showDesign(id); say(''); settled(); if (outside() && !fly) await thumbnails(); draw();
+    await showDesign(id); sizeUp(); say(''); settled(); if (outside() && !fly) await thumbnails(); draw();
   } catch (e) { console.error(e); markDesign(state.design); say('That design could not load. Try again.'); setTimeout(() => say(''), 4000); }
   busy = false; wake();
 }
 for (const k in DESIGNS) $('d-' + k).onclick = () => { openPanel(null); chooseDesign(k); };
-const measure = on => { state.tape = on; openPanel(null); clearTape(); wake(); };
-$('tape').onclick = () => measure(true); $('tapeend').onclick = () => measure(false);
 function about(on) { $('info').hidden = !on; openPanel(null); (on ? $('close') : $('morebtn')).focus(); }
 $('about').onclick = () => about($('info').hidden); $('close').onclick = () => about(false);
 $('help').textContent = (touch ? 'Tap a room, or pick one under Rooms, then drag to look around. While walking, tap the floor to go there or use the round pad. Pinch to zoom the plan.' : 'Click a room, or pick one under Rooms, then drag to look around. While walking, click the floor to go there, or use the W A S D and arrow keys. Scroll to zoom the plan.');
@@ -595,7 +581,7 @@ function whereAmI() {
   if (id !== shown && r) { shown = id; $('where').textContent = DESIGNS[state.design].name + ', ' + r.name; for (const q of ROOMS) $('go-' + q.id).setAttribute('aria-current', q.id === id); }
   return real?.id || '';
 }
-const spots = { living: [510, 600], dining: [630, 995], kitchen: [640, 1330], hall: [900, 772], bed2: [900, 420], master: [1270, 505], bath1: [1215, 1050], bath2: [945, 1010], balcony: [424, 262] };
+const spots = { living: [510, 600], dining: [630, 995], kitchen: [640, 1330], hall: [900, 772], bed2: [900, 420], master: [1270, 505], bath1: [1215, 1050], bath2: [945, 1010], balcony: [424, 262], entry: [395, 1345] };
 function placeDots() {
   if (state.mode !== 'plan') return; const v = new THREE.Vector3();
   for (const r of ROOMS) { v.copy(at(...spots[r.id], .9)).project(camera); const b = $('dot-' + r.id), y = (1 - v.y) / 2 * innerHeight; b.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px,${y.toFixed(1)}px)`; b.classList.toggle('low', y < 260); }
@@ -640,7 +626,7 @@ function draw() {
   if (!outside() && !fly) {
     const hide = [...parts.tileFloor]; const inWet = id === 'bath1' || id === 'bath2';
     if (!inWet && id !== 'balcony') { for (const m of hide) m.visible = false; if (floorMirror.render(camera)) used.push(floorMirror); for (const m of hide) m.visible = true; }
-    for (const k in mirrors) { const m = parts.mirror[k]; if (!m || !m.visible || !(id === k || (k === 'master' && id === 'hall') || (k === 'bath1' && id === 'master'))) continue; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!frustum.intersectsObject(m)) continue; m.visible = false; if (mirrors[k].render(camera)) used.push(mirrors[k]); m.visible = true; }
+    for (const k in mirrors) { const m = parts.mirror[k]; if (!m || !m.visible || !(id === k || (k === 'master' && id === 'hall') || (k === 'bath1' && id === 'master') || (k === 'main' && ['living', 'dining', 'kitchen', 'entry', 'hall'].includes(id)))) continue; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); if (!frustum.intersectsObject(m)) continue; m.visible = false; if (mirrors[k].render(camera)) used.push(mirrors[k]); m.visible = true; }
   }
   for (const p of used) p.uniforms.uPlanarOn.value = 1;
   renderer.render(scene, camera);

@@ -323,6 +323,78 @@ def tv_wall(xw):
     for i in range(6):
         t=i*1.05;e=(tx+.17*math.cos(t),ty+.2*math.sin(t),1.32+.1*(i%3));tube([(tx,ty-.01,.95+.03*i),e],.006,'stem',6);foliage(e,.16,75,.065,'leaf',.3)
     COL.append((tx-.18,ty-.18,tx+.18,ty+.18,'loose'));REMAP.update(keep)
+def wallpiece(p,x,s,c0,c1,mat,b=.002,**k):
+    to=Matrix(((0,0,s,x),(s,0,0,0),(0,1,0,0),(0,0,0,1)));add(prismbm([(s*a,c) for a,c in p],c0,c1,b),mat,rot=to,**k)
+def tv_low(xw):
+    keep=dict(REMAP);REMAP.clear();yc=Y(522);x0,x1=xw+.05,xw+.44;a,b=yc-.95,yc+.80
+    box(x0,a,.16,x1,b,.50,'walnutw',.006);w=(b-a)/4
+    for i in range(4):box(x1,a+i*w+.004,.175,x1+.014,a+(i+1)*w-.004,.485,'walnutw',.002)
+    for x in(x0+.04,x1-.04):
+        for y in(a+.08,b-.08):tube([(x,y,0),(x,y,.17)],.011,'black',10)
+    COL.append((xw,a,x1+.02,b,'loose'));z=.50;x=xw+.25
+    lowplant(x,a+.24,z,1.5);box(xw+.17,yc-.42,z,xw+.27,yc+.30,z+.055,'black',.012,3)
+    y=b-.22;prism(rr(x-.11,y-.15,x+.10,y+.13,.004),z,z+.026,'book',.002);prism(rr(x-.10,y-.13,x+.08,y+.12,.004),z+.026,z+.048,'canvas',.002)
+    lathe([(0,0),(.05,0),(.05,.012),(.022,.02),(.022,.075),(.075,.08),(.07,.12),(.045,.15),(0,.16)],(x-.01,y+.02,z+.048),'dome',28);lathe([(0,0),(.034,0),(.036,.065),(0,.06)],(x+.12,y-.20,z),'ochre',20)
+    tx,ty=xw+.32,8.87;lathe([(0,0),(.145,0),(.175,.05),(.18,.40),(.165,.40),(.16,.35),(0,.35)],(tx,ty,0),'dome',36)
+    tube([(tx,ty,.33),(tx+.025,ty-.01,.75),(tx-.01,ty-.02,1.15),(tx+.01,ty-.03,1.5)],.014,'stem',8);tube([(tx+.02,ty-.01,.8),(tx+.08,ty-.05,1.15),(tx+.11,ty-.09,1.5)],.009,'stem',7)
+    for i in range(11):
+        t=i*2.4;r=.10+.13*((i*5)%7)/6;e=(tx+.03+r*math.cos(t),ty-.07+r*.8*math.sin(t),1.32+.075*i);tube([(tx,ty-.02,1.0+.045*i),e],.005,'stem',6);foliage(e,.17,95,.05,'leaf',.35)
+    COL.append((tx-.2,ty-.2,tx+.2,ty+.2,'loose'))
+    gx,gy=xw+.63,8.80;lathe([(0,0),(.055,0),(.055,.12),(0,.12)],(gx,gy,0),'darkwood',24);lathe([(0,.12),(.075,.13),(.095,.17),(.09,.22),(.06,.255),(0,.265)],(gx,gy,0),'lampshade',28);LIGHTS.append(('point',gx,gy,.34,.08,0,6,(1,.72,.42),0));COL.append((gx-.09,gy-.09,gx+.09,gy+.09,'loose'));REMAP.update(keep)
+def sectional(xb):
+    m='olive';y0,y1=6.50,8.74;f=xb-.94;t=xb-1.50;c=y1-.88
+    prism(rr(f+.03,y0+.03,xb-.02,y1-.02,.06),.016,.07,'black',0);prism(rr(t+.05,c+.04,xb-.02,y1-.03,.06),.016,.07,'black',0)
+    soft(f+.02,y0+.02,.06,xb-.01,y1-.01,.29,m,.06,.004,8);soft(t,c,.06,f+.1,y1-.01,.29,m,.07,.004,8)
+    a0,a1=y0+.24,c+.005;mid=(a0+a1)/2
+    for p,q in((a0,mid-.004),(mid+.004,a1-.004)):soft(f,p,.285,xb-.22,q,.465,m,.065,.007,10)
+    soft(t-.01,c,.285,xb-.22,y1-.20,.465,m,.07,.008,12)
+    soft(xb-.27,y0+.03,.20,xb,y1,.72,m,.10,.008,12);soft(f+.18,y1-.23,.20,xb-.02,y1,.66,m,.095,.008,10);soft(f-.02,y0,.06,xb,y0+.25,.60,m,.095,.008,10)
+    for p,q in((a0+.02,mid-.01),(mid+.01,a1)):soft(xb-.42,p,.44,xb-.22,q,.80,m,.085,.012,10)
+    for x,y,k,s,yw,ti in((xb-.50,y1-.38,'creamb',.44,.42,.28),(xb-.70,y1-.40,'umber',.36,.16,.34),(xb-.53,a1-.38,'creamb',.46,-1.42,.30)):cushion((x,y,.46),s,s,.16,k,yaw=yw+(pi if yw<0 else 0),tilt=-ti if yw<0 else ti)
+    bm=bmesh.new();pth=[(y0+.60,.476),(y0+.42,.478),(y0+.285,.485),(y0+.262,.53),(y0+.245,.588),(y0+.20,.612),(y0+.12,.616),(y0+.045,.606),(y0-.004,.56),(y0-.014,.45),(y0-.018,.33),(y0-.022,.21)];n=22;u0,u1=f+.12,f+.60;rows=[]
+    for i,(y,z) in enumerate(pth):
+        k=i/(len(pth)-1);rows.append([bm.verts.new((u0+(u1-u0)*j/n+.05*k,y-(.012*(1+math.sin(j*1.35)) if i>7 else 0),z+(.006*(1+math.sin(j*1.35+k*3)) if i<8 else .012*math.sin(j*.5)))) for j in range(n+1)])
+    for a,b in zip(rows,rows[1:]):
+        for j in range(n):bm.faces.new((a[j],a[j+1],b[j+1],b[j]))
+    if sum(q.normal.z for q in bm.faces)==0:bm.normal_update()
+    if sum(q.normal.z for q in bm.faces)<0:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+    add(bm,'throw',smooth=80)
+    for j in range(n+1):x=u0+(u1-u0)*j/n+.05;y=y0-.022-.012*(1+math.sin(j*1.35));z=.21+.012*math.sin(j*.5);tube([(x,y,z+.01),(x+random.uniform(-.008,.008),y-.004,z-.07)],.0035,'throw',5)
+    COL.append((f,y0,xb,y1,'loose'));COL.append((t,c,xb,y1,'loose'))
+    x,y=xb-.24,y1+.16;cyl(x,y,0,.02,.12,'black',28);tube([(x,y,.02),(x,y,1.42)]+[(x-.10+.10*math.cos(q),y,1.42+.10*math.sin(q)) for q in(.4,.8,1.2,1.57)]+[(x-.10,y,1.50)],.009,'black',10)
+    lathe([(0,.17),(.06,.165),(.13,.12),(.165,.05),(.17,0),(.16,0),(.12,.10),(0,.15)],(x-.10,y-.05,1.33),'lampshade',32);LIGHTS.append(('point',x-.10,y-.05,1.30,.07,0,11,(1,.74,.46),0))
+def pebble(cx,cy,rx,ry,e=2.5,k=.06,ph=.6,n=52):
+    p=[]
+    for i in range(n):
+        t=2*pi*i/n;c,s=math.cos(t),math.sin(t);r=1+k*math.sin(2*t+ph)+k*.6*math.cos(3*t+ph);p.append((cx+rx*r*math.copysign(abs(c)**(2/e),c),cy+ry*r*math.copysign(abs(s)**(2/e),s)))
+    return p
+def coffee_walnut(cx,cy):
+    prism(pebble(cx,cy,.335,.54),.345,.40,'darkwood',.018,4);prism(pebble(cx,cy+.03,.20,.31),.016,.35,'darkwood',.02,3)
+    COL.append((cx-.36,cy-.56,cx+.36,cy+.56,'loose'));lathe([(0,0),(.05,0),(.09,.06),(.092,.11),(.06,.165),(.052,.19),(.044,.19),(0,.15)],(cx+.02,cy+.22,.40),'dome',30);branch(cx+.02,cy+.22,.57,.24,10,.17,.038,46);florets((cx+.02,cy+.22,.74),.15,34,.016,'creamb',.6)
+    prism(rr(cx-.19,cy-.12,cx+.03,cy+.10,.004),.40,.424,'book',.002);prism(rr(cx-.17,cy-.10,cx+.02,cy+.09,.004),.424,.444,'greyfab',.002);lathe([(0,0),(.035,0),(.07,.035),(.076,.055),(.068,.053),(.03,.014),(0,.012)],(cx+.06,cy-.26,.40),'walnutw',28)
+def artwork(x,y,z,w,h,shapes):
+    q=lambda a,b,c,d,r=.002:rr(a,b,c,d,r,2);wallpiece(q(y-w/2,z,y+w/2,z+h),x,-1,0,.022,'walnutw');wallpiece(q(y-w/2+.016,z+.016,y+w/2-.016,z+h-.016),x,-1,.022,.0232,'canvas',0)
+    for i,(u,v,rx,ry,m,ph) in enumerate(shapes):wallpiece(pebble(y+u*w,z+v*h,rx*w,ry*h,2.2,.09,ph,36),x,-1,.0232,.0240+.0006*i,m,0)
+def sofa_wall(xs):
+    artwork(xs,8.20,1.20,.44,.62,((-.04,.62,.22,.17,'umber',.5),(.08,.33,.26,.13,'taupe',2.1),(-.16,.42,.05,.25,'darkwood',1)))
+    artwork(xs,6.86,1.16,.52,.74,((.02,.58,.27,.20,'taupel',1.4),(-.06,.36,.20,.20,'umber',.2),(.18,.70,.10,.07,'ochre',2.6)))
+    a,b,z=7.26,7.82,1.24;box(xs-.17,a,z,xs-.001,b,z+.03,'walnutw',.003);y=a+.04;z+=.03
+    for i,(t,h,m) in enumerate(((.026,.21,'umber'),(.032,.19,'book'),(.022,.22,'olive'),(.03,.20,'canvas'),(.026,.18,'darkwood'),(.03,.215,'book'))):box(xs-.15,y,z,xs-.012,y+t,z+h,m,.002);y+=t+.002
+    keep=random.getstate();trail(xs-.09,b-.13,z,.95);random.setstate(keep)
+    for i in range(5):foliage((xs-.12,b-.13+.012*(i%3),z-.10-.07*i),.045,20,.04,'leaf',-.6)
+def entry_unit(xf):
+    y0,y1=1.62,3.14;d=xf+.34;h=.82;m='smokedoak';box(xf+.02,y0+.05,0,d-.05,y1-.05,.10,'black',.002);box(xf,y0,.10,d-.018,y1,h-.022,m,.004);w=(y1-y0-.02)/4
+    for i in range(4):box(d-.017,y0+.01+i*w+.002,.112,d,y0+.01+(i+1)*w-.002,h-.026,m,.0015,1)
+    box(xf,y0,h-.022,d+.002,y1,h,m,.002);COL.append((xf-.1,y0,d,y1,'loose'))
+    a,b,z0,z1=1.86,2.96,1.00,2.02;p=rr(a,z0,b,z1,.15,12);q=rr(a-.014,z0-.014,b+.014,z1+.014,.164,12)
+    wallpiece(q,xf,1,0,.026,'black',.003);wallpiece(p,xf,1,.026,.030,'mirror',0,smooth=0)
+    x=xf+.17;L=y0+.22
+    lathe([(0,0),(.075,0),(.075,.012),(.01,.018),(.01,.30),(0,.30)],(x,L,h),'gold',28);lathe([(0,.43),(.05,.425),(.10,.39),(.13,.33),(.135,.29),(.127,.29),(.095,.375),(0,.41)],(x,L,h),'cream',36);lathe([(0,.30),(.025,.31),(.03,.345),(0,.37)],(x,L,h),'lampshade',16);LIGHTS.append(('point',x,L,h+.285,.04,0,7,(1,.74,.46),0))
+    lathe([(0,0),(.036,0),(.036,.085),(0,.02)],(x+.03,L+.25,h),'amber',22);lathe([(0,0),(.028,0),(.028,.045),(0,.045)],(x+.03,L+.25,h+.004),'lampshade',16)
+    k=L+.53;lathe([(0,0),(.045,0),(.095,.04),(.112,.062),(.103,.062),(.05,.016),(0,.014)],(x,k,h),'walnutw',34)
+    for i in range(5):t=i*1.3;lathe([(.028*math.sin(pi*j/8),-.028*math.cos(pi*j/8)) for j in range(9)],(x+.045*math.cos(t),k+.045*math.sin(t),h+.055),'umber' if i%2 else 'taupe',14)
+    k=L+.86;prism(rr(x-.10,k-.13,x+.09,k+.13,.004),h,h+.026,'book',.002);prism(rr(x-.09,k-.12,x+.08,k+.12,.004),h+.026,h+.050,'canvas',.002);box(x-.06,k-.085,h+.05,x+.05,k+.085,h+.075,'walnutw',.004)
+    k=y1-.17;lathe([(0,0),(.05,0),(.052,.27),(.046,.27),(.044,.02),(0,.015)],(x-.02,k,h),'amber',28);branch(x+.01,k-.01,h+.22,.34,8,.15,.05,30)
 def coffee(cx,cy):
     prism(rr(cx-.31,cy-.60,cx+.31,cy+.60,.30,16),.35,.42,'stone',.025,4)
     for s in(-1,1):prism(rr(cx-.20,cy+s*.30-.11,cx+.20,cy+s*.30+.11,.10,10),.016,.36,'stone',.012,3)
@@ -415,7 +487,7 @@ def loose():
     for a_,b_ in((352,418),(626,700),(703,900),(903,1100),(1103,1330)):box(xw,Y(b_),2.505,xw+.085,Y(a_),2.515,'cap',0)
     cream(352,418,.09);cream(626,700,.09);cream(703,900,.09);cream(903,1100,.09);cream(1103,1330,.09)
     box(xw,Y(626),0,xw+.035,Y(418),z1,'oak',.002);COL.append((xw,Y(1330),xw+.1,Y(352),'loose'))
-    if NEW:tv_wall(xw)
+    if NEW:(tv_low if DES=='c' else tv_wall)(xw)
     y0,y1=Y(700),Y(352)
     if not NEW:
      p=rr(xw-.1,y0,xw+.36,y1,.12);prism([(max(x,xw+.03),y) for x,y in p],.42,.47,'marble',.006);prism([(max(x,xw+.03),y) for x,y in rr(xw-.1,y0+.02,xw+.34,y1-.02,.1)],.27,.418,'bronze',.004);
@@ -442,43 +514,47 @@ def loose():
     switch(X(752),yk-.035,1.2,0,-1,.15)
     # living curtains
     yq=yn-.16
+    if DES=='c':REMAP['curtain']='curtainl'
     curtain(X(301)+.02,X(352),yq,.01,2.99,'curtain',.05);curtain(X(606),X(716)-.02,yq,.01,2.99,'curtain',.05)
     curtain(X(340),X(388),yn-.07,.01,2.99,'sheer',.022,.075);curtain(X(478),X(625),yn-.07,.01,2.99,'sheer',.022,.075)
     COL.append((X(301),yq-.06,X(375),yq+.1,'loose'));COL.append((X(490),yq-.0,X(719),yq+.1,'loose'))
+    REMAP.pop('curtain',None)
     # rug
     x0,x1,y0,y1=X(395),X(700),Y(745),Y(372);
-    prism(rr(x0,y0,x1,y1,.03 if NEW else .28,14),0,.016,'jute' if NEW else 'rugl',.006,2)
-    # sofa facing west
-    sc=(X(655),Y(535));w=1.78
-    def at(bm,m,**k):return add(bm,m,rot=Matrix.Translation((sc[0]+.42,sc[1],.0))@Matrix.Rotation(pi/2,4,'Z'),**k)
-    pth=uarc(w-.2,.72,.36,14)
-    q=Matrix.Translation((sc[0]+.40,sc[1],0))@Matrix.Rotation(pi/2,4,'Z')
-    pq=[tuple((q@Vector((x,y,0))).xy) for x,y in pth]
-    def pf(t):
-        e=min(t,1-t);h=.60+.11*min(1,max(0,(e-.12)/.2))**1.0;c=min(1,.55+e*9);z0=.05
-        return ov(.21*c,z0+(1-c)*.12,h-(1-c)*.12,.095*c,6)
-    sweep(pq,pf,'sofa',smooth=80)
-    p=[tuple((q@Vector((x,y,0))).xy) for x,y in rr(-w/2+.12,.05,w/2-.12,.80,.2)]
-    prism(p,.06,.30,'sofa',.03,3);prism(p,.305,.455,'sofa',.055,5,smooth=70);prism([( (a-sc[0])*.92+sc[0],(b-sc[1])*.94+sc[1]) for a,b in p],0.016,.06,'black',0)
-    COL.append((sc[0]-.42,sc[1]-w/2,sc[0]+.5,sc[1]+w/2,'loose'))
-    for dy,dx,m,s,yw,ti in((.60,.13,'orange',.46,-1.25,.28),(.42,-.03,'taupe',.42,-1.5,.3),(-.24,.10,'taupel',.40,-1.75,.3),(-.36,-.02,'taupe',.40,-1.95,.35),(-.62,.06,'orange',.43,-2.1,.3)):
-        cushion((sc[0]+dx,sc[1]+dy,.45),s,s,.17,m,yaw=yw+pi,tilt=-ti)
-    # armchair
-    ac=(X(455)+.42,Y(385)-.02);q=Matrix.Translation((ac[0],ac[1]+.36,0))@Matrix.Rotation(pi-.25,4,'Z')
-    def Tq(pts):return [tuple((q@Vector((x,y,0))).xy) for x,y in pts]
-    sweep(Tq(uarc(.66,.52,.32,12)),lambda t:ov(.13*min(1,.6+min(t,1-t)*8),.12,.60+.10*min(1,min(t,1-t)/.3),.06*min(1,.6+min(t,1-t)*8),5),'armchair',smooth=80)
-    prism(Tq(rr(-.30,.03,.30,.62,.2)),.12,.28,'armchair',.03,3);prism(Tq(rr(-.29,.05,.29,.63,.2)),.285,.43,'armchair',.05,5,smooth=70);prism(Tq(rr(-.24,.08,.24,.55,.2)),.016,.12,'black',.004)
-    c=q@Vector((0,.13,.42));cushion(tuple(c),.42,.40,.15,'greyfab',yaw=pi-.25+pi,tilt=-.25);COL.append((ac[0]-.36,ac[1]-.3,ac[0]+.36,ac[1]+.36,'loose'))
-    # side table
-    sx,sy=X(608),Y(395);cyl(sx,sy,.016,.40,.17,'darkwood',36);lathe([(0,0),(.19,0),(.195,.01),(.19,.022),(0,.022)],(sx,sy,.40),'marble',36)
-    for i in range(3):lathe([(.0,-.012),(.03,-.01),(.034,0),(.03,.01),(0,.012)],(sx-.03+.03*i,sy+.02*(i%2),.437+.022*i),'steel',14)
-    COL.append((sx-.2,sy-.2,sx+.2,sy+.2,'loose'))
-    # floor lamp
-    lx,ly=X(690),Y(372);cyl(lx,ly,.0,.02,.13,'black',28);cyl(lx,ly,.02,1.32,.011,'black',12)
-    lathe([(.0,1.33),(.055,1.33),(.045,1.44),(.06,1.56),(.0,1.56)],(lx,ly,0),'lampshade',26);lathe([(.03,1.31),(.12,1.36),(.135,1.44),(.12,1.54),(.09,1.58)],(lx,ly,0),'smoke',28)
-    LIGHTS.append(('point',lx,ly,1.45,.06,0,9,(1,.74,.46),0))
-    if NEW:REMAP.clear();coffee(X(520),Y(560))
-    else:
+    if DES=='c':prism(pebble(1.93,7.42,1.16,1.22,3.2,.035),0,.018,'rugc',.007,2);REMAP.clear();sectional(xs-.045);sofa_wall(xs-.036);coffee_walnut(1.50,7.16);entry_unit(xw+.092)
+    else:prism(rr(x0,y0,x1,y1,.03 if NEW else .28,14),0,.016,'jute' if NEW else 'rugl',.006,2)
+    if DES!='c':
+     # sofa facing west
+     sc=(X(655),Y(535));w=1.78
+     def at(bm,m,**k):return add(bm,m,rot=Matrix.Translation((sc[0]+.42,sc[1],.0))@Matrix.Rotation(pi/2,4,'Z'),**k)
+     pth=uarc(w-.2,.72,.36,14)
+     q=Matrix.Translation((sc[0]+.40,sc[1],0))@Matrix.Rotation(pi/2,4,'Z')
+     pq=[tuple((q@Vector((x,y,0))).xy) for x,y in pth]
+     def pf(t):
+         e=min(t,1-t);h=.60+.11*min(1,max(0,(e-.12)/.2))**1.0;c=min(1,.55+e*9);z0=.05
+         return ov(.21*c,z0+(1-c)*.12,h-(1-c)*.12,.095*c,6)
+     sweep(pq,pf,'sofa',smooth=80)
+     p=[tuple((q@Vector((x,y,0))).xy) for x,y in rr(-w/2+.12,.05,w/2-.12,.80,.2)]
+     prism(p,.06,.30,'sofa',.03,3);prism(p,.305,.455,'sofa',.055,5,smooth=70);prism([( (a-sc[0])*.92+sc[0],(b-sc[1])*.94+sc[1]) for a,b in p],0.016,.06,'black',0)
+     COL.append((sc[0]-.42,sc[1]-w/2,sc[0]+.5,sc[1]+w/2,'loose'))
+     for dy,dx,m,s,yw,ti in((.60,.13,'orange',.46,-1.25,.28),(.42,-.03,'taupe',.42,-1.5,.3),(-.24,.10,'taupel',.40,-1.75,.3),(-.36,-.02,'taupe',.40,-1.95,.35),(-.62,.06,'orange',.43,-2.1,.3)):
+         cushion((sc[0]+dx,sc[1]+dy,.45),s,s,.17,m,yaw=yw+pi,tilt=-ti)
+     # armchair
+     ac=(X(455)+.42,Y(385)-.02);q=Matrix.Translation((ac[0],ac[1]+.36,0))@Matrix.Rotation(pi-.25,4,'Z')
+     def Tq(pts):return [tuple((q@Vector((x,y,0))).xy) for x,y in pts]
+     sweep(Tq(uarc(.66,.52,.32,12)),lambda t:ov(.13*min(1,.6+min(t,1-t)*8),.12,.60+.10*min(1,min(t,1-t)/.3),.06*min(1,.6+min(t,1-t)*8),5),'armchair',smooth=80)
+     prism(Tq(rr(-.30,.03,.30,.62,.2)),.12,.28,'armchair',.03,3);prism(Tq(rr(-.29,.05,.29,.63,.2)),.285,.43,'armchair',.05,5,smooth=70);prism(Tq(rr(-.24,.08,.24,.55,.2)),.016,.12,'black',.004)
+     c=q@Vector((0,.13,.42));cushion(tuple(c),.42,.40,.15,'greyfab',yaw=pi-.25+pi,tilt=-.25);COL.append((ac[0]-.36,ac[1]-.3,ac[0]+.36,ac[1]+.36,'loose'))
+     # side table
+     sx,sy=X(608),Y(395);cyl(sx,sy,.016,.40,.17,'darkwood',36);lathe([(0,0),(.19,0),(.195,.01),(.19,.022),(0,.022)],(sx,sy,.40),'marble',36)
+     for i in range(3):lathe([(.0,-.012),(.03,-.01),(.034,0),(.03,.01),(0,.012)],(sx-.03+.03*i,sy+.02*(i%2),.437+.022*i),'steel',14)
+     COL.append((sx-.2,sy-.2,sx+.2,sy+.2,'loose'))
+     # floor lamp
+     lx,ly=X(690),Y(372);cyl(lx,ly,.0,.02,.13,'black',28);cyl(lx,ly,.02,1.32,.011,'black',12)
+     lathe([(.0,1.33),(.055,1.33),(.045,1.44),(.06,1.56),(.0,1.56)],(lx,ly,0),'lampshade',26);lathe([(.03,1.31),(.12,1.36),(.135,1.44),(.12,1.54),(.09,1.58)],(lx,ly,0),'smoke',28)
+     LIGHTS.append(('point',lx,ly,1.45,.06,0,9,(1,.74,.46),0))
+    if DES=='b':REMAP.clear();coffee(X(520),Y(560))
+    elif DES=='a':
         # two-lobe coffee table
         cx,cy=X(520),Y(560)
         def lobe(cx,cy,rx,ry,a,n=44):return [(cx+rx*(1+.08*math.cos(3*t+a))*math.cos(t),cy+ry*(1+.08*math.cos(3*t+a))*math.sin(t)) for t in[2*pi*i/n for i in range(n)]]
