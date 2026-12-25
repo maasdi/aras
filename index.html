@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=c8f3a8d4">
+<link rel="stylesheet" href="style.css?v=9c17e78f">
 <script>
 window.again = () => location.replace(location.pathname + '?again=' + Date.now());
 window.help = () => { const p = document.getElementById('pct'), b = document.getElementById('retry'); if (window.opened || !p) return; p.textContent = 'This is taking too long. Close other tabs or apps, then try again. If it still fails, try another browser.'; b.hidden = false; b.onclick = window.again; };
@@ -53,7 +53,7 @@ setTimeout(() => { if (document.getElementById('pct')?.textContent === '0%') win
   <ul>
     <li>Walls, doors and windows follow the developer's Type A plan: 850 sq ft, 8.8 m by 10.05 m overall.</li>
     <li>Colours and furniture copy the show unit. Sizes are worked out from the plan drawing, so allow a few centimetres either way.</li>
-    <li>Best guesses: the balcony, the entrance, bedroom 2's wardrobe, the ceiling heights, the sunlight and the view outside.</li>
+    <li>Best guesses: the balcony, the three outdoor aircons, the bedroom aircons, the entrance, bedroom 2's wardrobe, the ceiling heights, the sunlight and the view outside.</li>
     <li>Show Unit is the home as you saw it at the viewing. Walnut Café is an idea, not a developer option. It also changes the kitchen doors, oven, wall panels, curtains and lamps, and adds a shoe cabinet and mirror by the main door. Before removing the real island, ask what is inside it, such as sockets or pipes.</li>
     <li>With Furniture off, the kitchen, bathrooms, doors and air conditioners stay. Check with the developer what is really included.</li>
   </ul>
@@ -61,5 +61,5 @@ setTimeout(() => { if (document.getElementById('pct')?.textContent === '0%') win
   <button id="close" class="cta">Close</button>
 </section>
 <div id="load"><div><h2>Opening the front door</h2><p>Loading a detailed 3D home.</p><div class="bar"><i id="bar"></i></div><p id="pct" role="status">0%</p><button id="retry" class="cta" hidden>Try again</button></div></div>
-<script type="module" src="app.js?v=c8f3a8d4"></script>
+<script type="module" src="app.js?v=9c17e78f"></script>
 </body></html>
