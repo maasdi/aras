@@ -3,6 +3,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const $ = id => document.getElementById(id);
+const STEPS = [[99, 'Opening the front door'], [78, 'Turning on the lights'], [45, 'Placing the furniture'], [0, 'Building the rooms']];
+const progress = p => {
+  $('load').style.setProperty('--p', p / 100); $('bar').style.width = p + '%'; $('pct').textContent = p + '%';
+  const step = $('step'), words = STEPS.find(s => p >= s[0])[1];
+  if (step && step.textContent !== words) step.textContent = words;
+};
 const LIGHTMAP_RANGE = 8;
 const EYE = 1.55, BODY = 0.17, CUT_HEIGHT = 2.52;
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -55,7 +61,7 @@ async function grab(name, count = true) {
     const { done, value } = await rd.read();
     if (done) break;
     parts.push(value);
-    if (count) { got += value.length; const p = Math.min(99, Math.round(got / total * 100)); if (!$('load').classList.contains('done')) $('bar').style.width = p + '%'; $('pct').textContent = p + '%'; }
+    if (count) { got += value.length; const p = Math.min(99, Math.round(got / total * 100)); if (!$('load').classList.contains('done')) progress(p); }
   }
   return new Blob(parts);
 }
@@ -642,6 +648,6 @@ try {
   await build(); makeGrid(); makeMap(); applyLight(); furnish(); captureProbes(2); markDesign('a'); await thumbnails();
   const p1 = outPose('over'); camera.position.copy(p1); orbit.target.copy(TARGET.over); orbit.update(); orbit.addEventListener('change', wake); addEventListener('resize', resize); layout(); draw();
   if (!calm) { const q1 = camera.quaternion.clone(), p0 = p1.clone().sub(TARGET.over).applyAxisAngle(new THREE.Vector3(0, 1, 0), -.7).multiplyScalar(1.45).add(TARGET.over), q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p0, TARGET.over, new THREE.Vector3(0, 1, 0))); orbit.enabled = false; camera.position.copy(p0); fly = { t: 0, d: 2.8, p0, q0, p1, q1, done() { orbit.enabled = true; orbit.update(); } }; wake(); }
-  $('pct').textContent = '100%'; $('bar').style.width = '100%'; $('load').classList.add('done'); window.opened = true; if (/again=/.test(location.search)) history.replaceState(null, '', location.pathname);
+  progress(100); $('load').classList.add('done'); window.opened = true; if (/again=/.test(location.search)) history.replaceState(null, '', location.pathname);
   window.home = { state, renderer, scene, camera, draw, pose(p, l) { if (state.mode !== 'walk') enterWalk(ROOMS[0]); path = []; me.copy(at(...p)); [yaw, pitch] = angles(me, at(...l)); step(.001); draw(); } };
 } catch (e) { console.error(e); window.stuck(); }
