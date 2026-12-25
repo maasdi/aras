@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Aras Type A walkthrough</title>
+<meta name="description" content="A 3D walkthrough of a two-bedroom apartment, Aras Residences Type A, at sunset. Look down into the roofless home, open a numbered room, slide the time from morning to night, or walk through. A drop-down switches between three design concepts: Golden Oak, the show unit with its island; Walnut Gallery, with a round table and a painting; and Walnut Café, with a round table and a marble bar. Also hides furniture and measures distances. A virtual home tour or floor plan viewer.">
+<meta property="og:title" content="Aras Type A walkthrough">
+<meta property="og:description" content="Walk through a two-bedroom home in 3D and switch between three design concepts.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://maasdi.github.io/aras/">
+<meta property="og:image" content="https://maasdi.github.io/aras/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+</head><body class="over">
+<canvas id="blur" aria-hidden="true"></canvas>
+<canvas id="view" tabindex="0" aria-label="3D view of the apartment"></canvas>
+<div id="shade" aria-hidden="true"></div>
+<div id="dots"></div>
+<header>
+  <div id="title"><h1>Aras Residences</h1><p id="where">Type A</p></div>
+  <nav class="glass" aria-label="View"><button id="over" aria-pressed="true">Overview</button><button id="plan" aria-pressed="false">Plan</button></nav>
+  <button id="walk" class="cta">Walk inside</button>
+</header>
+<div id="designs" class="glass"><button id="concept" aria-expanded="false" aria-controls="concepts"><span>Design concept</span><b id="conceptname">Golden Oak</b></button><div id="concepts" hidden><button id="d-a" aria-current="true">Golden Oak<small>As you saw it, with the island</small></button><button id="d-b" aria-current="false">Walnut Gallery<small>Round table, painting, open floor</small></button><button id="d-c" aria-current="false">Walnut Café<small>Round table, short marble bar</small></button></div></div>
+<div id="pick" class="glass"><button id="choose" aria-expanded="false" aria-controls="list"><span>Choose a room</span><b id="chosen">9 rooms</b></button><div id="list" hidden></div></div>
+<div id="tapeinfo" class="glass" role="status" hidden></div>
+<div id="map" class="glass" aria-label="Floor plan" hidden></div>
+<section id="intro"><h2>Explore Type A</h2><p>2 bedrooms, 2 bathrooms, 850 sq ft</p><div id="cards"></div></section>
+<div id="stick" aria-hidden="true"><i></i></div>
+<footer>
+  <div id="time"><output id="clock" for="sun" class="glass">7:15 PM</output>
+    <label class="glass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><input id="sun" type="range" min="8" max="22" step="0.05" value="19.25" aria-label="Time of day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></label></div>
+  <div id="tools" class="glass"><button id="lamps" aria-pressed="true">Lamps</button><button id="furn" aria-pressed="true">Furniture</button><button id="tape" aria-pressed="false">Measure</button><button id="mapbtn" aria-expanded="false" aria-controls="map">Map</button><button id="about" aria-expanded="false">About</button></div>
+</footer>
+<section id="card" role="dialog" aria-labelledby="cardname" hidden>
+  <div id="frame"></div>
+  <div id="compass"><svg viewBox="-20 -20 40 40" aria-hidden="true"><circle r="18"/><path id="cone" d="M0 0-9-15.6A18 18 0 0 1 9-15.6Z"/></svg><div><b id="deg">0°</b><span>Drag to look around</span></div></div>
+  <button id="shut" aria-label="Close room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+  <div id="cap"><div><p id="cardno"></p><h2 id="cardname"></h2><p id="cardnote"></p></div><button id="enter" class="cta">Walk from here</button></div>
+</section>
+<section id="info" role="dialog" aria-labelledby="abouttitle" hidden>
+  <h2 id="abouttitle">About this model</h2>
+  <p>A family model for looking around. It is not made by the developer.</p>
+  <ul>
+    <li>Walls, doors and windows follow the developer's Type A plan: 850 sq ft, 8.8 m by 10.05 m overall.</li>
+    <li>Colours and furniture copy the show unit. Sizes are worked out from the plan drawing, so allow a few centimetres either way.</li>
+    <li>Best guesses: the second bathroom's fittings, the balcony, the entrance, bedroom 2's wardrobe, the ceiling heights, the sunlight and the view outside.</li>
+    <li>Golden Oak is the show unit. Walnut Gallery and Walnut Café are ideas, not developer options. They also change the kitchen doors, oven, wall panels and lamps. Before removing the real island, ask what is inside it, such as sockets or pipes.</li>
+    <li>With Furniture off, the kitchen, bathrooms, doors and air conditioners stay. Check with the developer what is really included.</li>
+  </ul>
+  <h2>Moving around</h2><p id="help"></p>
+  <button id="close" class="cta">Close</button>
+</section>
+<div id="load"><div><h2>Opening the front door</h2><p>Loading a detailed 3D home.</p><div class="bar"><i id="bar"></i></div><p id="pct" role="status">0%</p></div></div>
+<script type="module" src="app.js"></script>
+</body></html>
