@@ -19,7 +19,7 @@ def run(f):
         m=lab[sl]==l;h,w=m.shape;x=np.minimum(a[sl],S);pm=np.pad(m,1);e=edt(pm)[1:-1,1:-1]
         thick=e.max();core=m&(e>1.5) if thick>3 else m
         pad=16 if thick>4 else 6;x=np.pad(x,((pad,pad),(pad,pad),(0,0)));c=np.pad(core,pad)
-        if x[c].max()<=0:continue
+        if x[c].max()<=0:done[sl]|=m;continue
         if thick>4:
             bgd=fill(x,c,2.);x=np.where(c[...,None],x,bgd);H,W=c.shape
             y=np.pad(x,((0,max(0,96-H)),(0,max(0,96-W)),(0,0)),mode='edge') if min(H,W)<96 else x

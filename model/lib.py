@@ -126,25 +126,37 @@ def uarc(w,d,r,n=10):
         k=max(1,int(math.dist(a,b)/.12))
         q+=[(a[0]+(b[0]-a[0])*i/k,a[1]+(b[1]-a[1])*i/k) for i in range(1,k+1)]
     return q
-def cushion(at,w,h,t,mat,yaw=0,tilt=0,n=14,**k):
+def cushion(at,w,h,t,mat,yaw=0,tilt=0,pipe=True,chop=.018,**k):
     """upright pillow in local xz, thickness y, tilted back by `tilt`, turned by `yaw`."""
-    bm=bmesh.new();s=random.random()*50;gr=[]
-    for sg in(1,-1):
-        g=[]
-        for i in range(n+1):
-            row=[]
-            for j in range(n+1):
-                u=-1+2*i/n;v=-1+2*j/n
-                e=((1-abs(u)**2.6)*(1-abs(v)**2.6))**.5
-                pin=1-.07*(1-abs(v)**2)*abs(u)**2;pin2=1-.07*(1-abs(u)**2)*abs(v)**2
-                th=t/2*e*(1+.12*noise.noise(Vector((u*2+s,v*2,sg))))
-                row.append(bm.verts.new((u*w/2*pin,sg*th,h/2+v*h/2*pin2)))
-            g.append(row)
-        for i in range(n):
-            for j in range(n):
-                f=(g[i][j],g[i+1][j],g[i+1][j+1],g[i][j+1]);bm.faces.new(f if sg<0 else f[::-1])
-    bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-4)
-    return add(bm,mat,smooth=80,at=at,rot=Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(-tilt,4,'X'),**k)
+    s=random.random()*50;n=48;R=9;rot=Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(-tilt,4,'X');rim=[]
+    for i in range(n):
+        q=2*math.pi*i/n;c,d=math.cos(q),math.sin(q);u=math.copysign(abs(c)**.31,c);v=math.copysign(abs(d)**.31,d)
+        x=u*w/2*(1-.05*(1-v*v));z=v*h/2*(1-.045*(1-u*u))
+        if v>0:z-=chop*h*math.exp(-(u/.34)**2)*v
+        rim.append((x,max(z,-h/2*.95)))
+    bm=bmesh.new();edge=[bm.verts.new((x,0,z)) for x,z in rim]
+    for sg in(-1,1):
+        cen=bm.verts.new((0,sg*t/2,-.03*h));prev=None
+        for j in range(1,R+1):
+            r=math.sin(math.pi/2*j/R)
+            if j==R:row=edge
+            else:
+                row=[]
+                for i,(x,z) in enumerate(rim):
+                    q=2*math.pi*i/n;px,pz=x*r,z*r-.03*h*(1-r)
+                    fold=max(0,abs(math.sin(2*q))-.45)*r**3*(1-r)*3.2*math.sin(q*22+s)
+                    th=t/2*(1-r**2.7)**.56*(1-.16*pz/(h/2)+.20*noise.noise(Vector((px*8+s,pz*8,sg*3)))+.5*fold)
+                    row.append(bm.verts.new((px,sg*th,pz)))
+            for i in range(n):
+                a=(row[i],row[(i+1)%n]);bm.faces.new((cen,)+a if prev is None else (prev[i],a[0],a[1],prev[(i+1)%n]))
+            prev=row
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);pl=bm.faces.layers.int.new('pillow')
+    for f in bm.faces:f[pl]=1
+    rimset=set(edge)
+    for e in bm.edges:e.seam=e.verts[0] in rimset and e.verts[1] in rimset
+    bmesh.ops.translate(bm,verts=bm.verts[:],vec=(0,0,h/2*.95));o=add(bm,mat,smooth=180,at=at,rot=rot,**k)
+    if pipe:tube([(x,0,z+h/2*.95) for x,z in rim+rim[:1]],.0042,mat,5,at=at,rot=rot)
+    return o
 def soft(x0,y0,z0,x1,y1,z1,mat,r=.05,wr=.006,cut=16,seg=4,fr=3,drape=0,**k):
     """soft padded slab with gentle wrinkles."""
     x0,x1=sorted((x0,x1));y0,y1=sorted((y0,y1))

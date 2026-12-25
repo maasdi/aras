@@ -240,7 +240,7 @@ async function build() {
 const lightmap = (name, count) => image(name, { max: low ? 2048 : 4096, count, mips: !low });
 async function fetchDesign(id, count = true) {
   const d = DESIGNS[id], g = n => grab(d.dir + n, count);
-  const [home, sj] = await Promise.all([g('home.json').then(b => b.text()), g('scene.json').then(b => b.text()), fetchMaps(d, count)]);
+  const [home, sj] = await Promise.all([g('home.glb').then(b => b.arrayBuffer()), g('scene.json').then(b => b.text()), fetchMaps(d, count)]);
   const { mats, col } = JSON.parse(sj);
   Object.assign(d, { mats, col, gltf: await unpack(home) });
 }
@@ -249,9 +249,9 @@ async function fetchMaps(d, count = true) {
   d.fixed = m.slice(0, 2); d.loose = m.slice(2);
 }
 const wet = {};
-const unpack = home => new GLTFLoader().parseAsync(Uint8Array.from(atob(JSON.parse(home).glb), c => c.charCodeAt(0)).buffer, '');
+const unpack = home => new GLTFLoader().parseAsync(home, '');
 async function fetchWet() {
-  const [home, sj, D, L] = await Promise.all([grab('wet/home.json').then(b => b.text()), grab('wet/scene.json').then(b => b.text()), lightmap('wet/lm_wet_D.webp'), lightmap('wet/lm_wet_L.webp')]);
+  const [home, sj, D, L] = await Promise.all([grab('wet/home.glb').then(b => b.arrayBuffer()), grab('wet/scene.json').then(b => b.text()), lightmap('wet/lm_wet_D.webp'), lightmap('wet/lm_wet_L.webp')]);
   Object.assign(wet, JSON.parse(sj), { maps: [D, L], gltf: await unpack(home) });
 }
 function buildDesign(d) {
@@ -263,7 +263,7 @@ function buildDesign(d) {
     const [name, room, part] = o.material.name.split('|'); if (room === 'bath2' && !part) continue;
     let g = o; while (!part && !/^(fixed|loose)_/.test(g.name)) g = g.parent;
     const group = part || (g.name.startsWith('loose') ? 'loose' : 'fixed'), defs = part ? wet.mats : d.mats;
-    const mesh = new THREE.Mesh(o.geometry, madeMaterials[[name, room, group]] ||= makeMaterial(name, room, part ? 'wet' : group, defs, means));
+    const mesh = new THREE.Mesh(o.geometry, madeMaterials[[name, room, part ? 'wet' : group]] ||= makeMaterial(name, room, part ? 'wet' : group, defs, means));
     mesh.applyMatrix4(o.matrixWorld); mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = false;
     mesh.userData = { name, room, group }; p.all.push(mesh);
     if (name === 'sheer') mesh.renderOrder = 1; if (defs[name].kind === 'glass') mesh.renderOrder = 2;

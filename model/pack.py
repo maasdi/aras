@@ -1,6 +1,12 @@
 from lib import *
 import home,json,time
 NOLM=('glass','emit','probe','mirror','frost','sheer','cap')
+def unwrap_pillows(o):
+    bm=bmesh.from_edit_mesh(o.data);pl=bm.faces.layers.int.get('pillow')
+    if pl is None or not any(f[pl] for f in bm.faces):return
+    bpy.ops.mesh.select_all(action='DESELECT')
+    for f in bm.faces:f.select=f[pl]==1
+    bmesh.update_edit_mesh(o.data);bpy.ops.uv.unwrap(method='ANGLE_BASED',margin=0);bpy.ops.mesh.select_all(action='SELECT')
 if __name__=='__main__':
     for o in list(bpy.data.objects):bpy.data.objects.remove(o)
     home.fixed();home.loose()
@@ -26,6 +32,7 @@ if __name__=='__main__':
             t=time.time();o.data.uv_layers.new(name='LM');o.data.uv_layers.active_index=1
             bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT')
             bpy.ops.uv.smart_project(angle_limit=math.radians(60),island_margin=0,area_weight=0,scale_to_bounds=False)
+            unwrap_pillows(o)
             bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.average_islands_scale()
             bpy.ops.uv.pack_islands(rotate=True,margin_method='FRACTION',margin=.0018 if g=='fixed' else .0011,shape_method='AABB')
             bpy.ops.object.mode_set(mode='OBJECT')

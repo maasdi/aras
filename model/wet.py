@@ -1,6 +1,7 @@
 import sys,time,json,numpy as np
 from lib import *
 import mats,light,home
+from math import pi
 from pack import NOLM
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -11,9 +12,10 @@ if __name__=='__main__':
     bx=lambda c:850<=c.x/S+278<=1068 and 853<=1525-c.y/S<=1190
     lm,nolm=[],[]
     for o in list(OBJS):
-        me=o.data;n=o.name.split('.')[0];f=[bx(p.center) for p in me.polygons]
+        me=o.data;n=o.name.split('.')[0];bath=[bx(p.center) and not(n=='ceil' and home.leaves_bath([me.vertices[i].co for i in p.vertices])) for p in me.polygons];ledge=[home.in_ledge([me.vertices[i].co for i in p.vertices]) for p in me.polygons]
         no=MATS[n]['kind'] in NOLM
-        if any(f):
+        for f,room in((bath,'|bath2|'),(ledge,'|out|')):
+            if not any(f):continue
             d=o.copy();d.data=me.copy();bpy.context.scene.collection.objects.link(d);bm=bmesh.new();bm.from_mesh(d.data);bm.faces.ensure_lookup_table()
             bmesh.ops.delete(bm,geom=[bm.faces[i] for i,q in enumerate(f) if not q],context='FACES')
             pier=[q.index for q in bm.faces if n=='bathlight' and abs(q.calc_center_median().y-Y(1065))<.02];
@@ -22,12 +24,14 @@ if __name__=='__main__':
             bm.to_mesh(d.data);bm.free()
             d.data.materials.clear()
             def mt(k):
-                k=k+'|bath2|'+o['g'];m=bpy.data.materials.get(k)
+                k=k+room+o['g'];m=bpy.data.materials.get(k)
                 if not m:m=bmat(k.split('|')[0]).copy();m.name=k
                 return m
             d.data.materials.append(mt(n));d.data.materials.append(mt('bathdark'))
             d.data.polygons.foreach_set('material_index',[int(i in pier) for i in range(len(d.data.polygons))])
             (nolm if no else lm).append(d)
+        f=[a or b for a,b in zip(bath,ledge)]
+        if any(f):
             if all(f):bpy.data.objects.remove(o);continue
             bm=bmesh.new();bm.from_mesh(me);bm.faces.ensure_lookup_table();bmesh.ops.delete(bm,geom=[bm.faces[i] for i,q in enumerate(f) if q],context='FACES');bm.to_mesh(me);bm.free()
         if no:bpy.data.objects.remove(o)
@@ -50,7 +54,7 @@ if __name__=='__main__':
         bpy.ops.object.select_all(action='DESELECT');W.select_set(True);N.select_set(True)
         bpy.ops.export_scene.gltf(filepath=ROOT+'raw.glb',use_selection=True,export_materials='EXPORT',export_yup=True,export_apply=False,export_attributes=False,export_animations=False,export_skins=False);print('GEO',len(me.polygons),len(hits),sorted(names))
     N.hide_render=True;s=bpy.context.scene;s.render.engine='CYCLES';c=s.cycles;c.use_adaptive_sampling=False;c.max_bounces=7;c.diffuse_bounces=6;c.glossy_bounces=1;c.sample_clamp_indirect=4;c.caustics_reflective=False;c.use_light_tree=True
-    home.LIGHTS[:]=LS;A,D=light.setup();W.data.uv_layers.active=W.data.uv_layers['LM'];W.data.uv_layers['UVMap'].active_render=False;W.data.uv_layers['LM'].active_render=True
+    home.LIGHTS[:]=LS+[('point',X(450),Y(262),2.0,.25,0,9,(1,.80,.58),0)];A,D=light.setup();x0,x1=X(563),X(717);light.lamp('sky',(x0+x1)/2,Y(214)-.004,1.45,x1-x0,2.6,48*(x1-x0)*2.6,(.80,.90,1.0),(-pi/2,0,0),D);light.lamp('point',X(585),Y(236),2.45,.12,0,7,(1,.80,.58),0,A);W.data.uv_layers.active=W.data.uv_layers['LM'];W.data.uv_layers['UVMap'].active_render=False;W.data.uv_layers['LM'].active_render=True
     for j in jobs:
         if j=='geo':continue
         kind,mode,res,spp=j.split('_');res=int(res);c.samples=int(spp)
