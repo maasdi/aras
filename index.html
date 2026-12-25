@@ -11,7 +11,15 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=94973061">
+<script>
+window.again = () => location.replace(location.pathname + '?again=' + Date.now());
+window.help = () => { const p = document.getElementById('pct'), b = document.getElementById('retry'); if (window.opened || !p) return; p.textContent = 'This is taking too long. Close other tabs or apps, then try again. If it still fails, try another browser.'; b.hidden = false; b.onclick = window.again; };
+window.stuck = () => { if (window.opened) return; if (/again=/.test(location.search)) window.help(); else window.again(); };
+addEventListener('error', e => { if (!e.target.tagName || e.target.tagName === 'SCRIPT') window.stuck(); }, true);
+addEventListener('unhandledrejection', () => window.stuck());
+setTimeout(() => { if (document.getElementById('pct')?.textContent === '0%') window.help(); }, 25000);
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
 </head><body class="over">
 <canvas id="blur" aria-hidden="true"></canvas>
@@ -52,6 +60,6 @@
   <h2>Moving around</h2><p id="help"></p>
   <button id="close" class="cta">Close</button>
 </section>
-<div id="load"><div><h2>Opening the front door</h2><p>Loading a detailed 3D home.</p><div class="bar"><i id="bar"></i></div><p id="pct" role="status">0%</p></div></div>
-<script type="module" src="app.js"></script>
+<div id="load"><div><h2>Opening the front door</h2><p>Loading a detailed 3D home.</p><div class="bar"><i id="bar"></i></div><p id="pct" role="status">0%</p><button id="retry" class="cta" hidden>Try again</button></div></div>
+<script type="module" src="app.js?v=94973061"></script>
 </body></html>

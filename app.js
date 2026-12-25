@@ -42,11 +42,12 @@ const U = {
 };
 
 /* ---------- loading with real progress ---------- */
-const FILES = await (await fetch('files.json')).json();
+const FILES = await (await fetch('files.json' + new URL(import.meta.url).search)).json();
+const stamp = Object.fromEntries(FILES.map(f => [f.name, f.v]));
 const total = FILES.reduce((s, f) => s + (f.lazy ? 0 : f.size), 0);
 let got = 0;
 async function grab(name, count = true) {
-  const r = await fetch(name);
+  const r = await fetch(name + '?v=' + stamp[name]);
   if (!r.ok) throw new Error(name + ' ' + r.status);
   const rd = r.body.getReader(), parts = [];
   for (;;) {
@@ -87,7 +88,9 @@ async function image(name, { srgb = true, repeat = false, max = 4096, count = tr
 
 /* ---------- renderer ---------- */
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = (() => {
+  try { return new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { return new THREE.WebGLRenderer({ canvas }); }
+})();
 renderer.toneMapping = THREE.CustomToneMapping;
 renderer.localClippingEnabled = false;
 canvas.addEventListener('webglcontextrestored', () => location.reload());
@@ -653,6 +656,6 @@ try {
   await build(); makeGrid(); makeMap(); applyLight(); furnish(); captureProbes(2); markDesign('a'); await thumbnails();
   const p1 = outPose('over'); camera.position.copy(p1); orbit.target.copy(TARGET.over); orbit.update(); orbit.addEventListener('change', wake); addEventListener('resize', resize); layout(); draw();
   if (!calm) { const q1 = camera.quaternion.clone(), p0 = p1.clone().sub(TARGET.over).applyAxisAngle(new THREE.Vector3(0, 1, 0), -.7).multiplyScalar(1.45).add(TARGET.over), q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p0, TARGET.over, new THREE.Vector3(0, 1, 0))); orbit.enabled = false; camera.position.copy(p0); fly = { t: 0, d: 2.8, p0, q0, p1, q1, done() { orbit.enabled = true; orbit.update(); } }; wake(); }
-  $('pct').textContent = '100%'; $('bar').style.width = '100%'; $('load').classList.add('done');
+  $('pct').textContent = '100%'; $('bar').style.width = '100%'; $('load').classList.add('done'); window.opened = true; if (/again=/.test(location.search)) history.replaceState(null, '', location.pathname);
   window.home = { state, renderer, scene, camera, draw, pose(p, l) { if (state.mode !== 'walk') enterWalk(ROOMS[0]); path = []; me.copy(at(...p)); [yaw, pitch] = angles(me, at(...l)); step(.001); draw(); } };
-} catch (e) { console.error(e); $('pct').textContent = 'This could not load. Check the connection and reload the page. If it still fails, try another browser.'; }
+} catch (e) { console.error(e); window.stuck(); }

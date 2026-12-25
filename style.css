@@ -77,3 +77,4 @@ footer>*{pointer-events:auto}
 @media(max-width:700px){header{padding-inline:14px}#dock button{flex-direction:column;gap:4px;height:54px;font-size:13px}#dock svg{width:21px}#dock,.panel{width:min(420px,100%)}#card{bottom:calc(98px + env(safe-area-inset-bottom,0px))}#intro{bottom:calc(98px + env(safe-area-inset-bottom,0px))}#stick{bottom:calc(112px + env(safe-area-inset-bottom,0px))}#cap{flex-wrap:wrap}#cap .cta{width:100%}#map{left:14px}}
 @media(max-height:520px){#compass span,#cardno,#cardnote{display:none}#stick{bottom:84px}}
 body:has(#tapeinfo:not([hidden])) #map{top:calc(130px + env(safe-area-inset-top,0px))}
+#retry{margin-top:16px}
