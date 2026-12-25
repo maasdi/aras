@@ -24,8 +24,7 @@ const ROOMS = [
 ];
 const DESIGNS = {
   a: { name: 'Golden Oak', dir: '', empty: '', living: 'Sofa, TV wall and balcony doors', dining: 'Table for six by the light wall', kitchen: 'Island, hob and garden window', tag: 'Long island' },
-  b: { name: 'Walnut Gallery', dir: 'b/', empty: 'b/', living: 'Walnut TV unit, shelf and olive tree', dining: 'Walnut table and blue-grey chairs', kitchen: 'Walnut doors and open floor', tag: 'Walnut, no island' },
-  c: { name: 'Walnut Café', dir: 'c/', empty: 'b/', living: 'Walnut TV unit, shelf and olive tree', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools', tag: 'Marble bar' },
+  c: { name: 'Walnut Café', dir: 'c/', empty: 'c/', living: 'Walnut TV unit, shelf and olive tree', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools', tag: 'Marble bar' },
 };
 const PROBES = {
   main: { at: [600, 800, 1.35], box: [301, 323, 839, 1408, 2.85] },

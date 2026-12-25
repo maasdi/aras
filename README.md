@@ -1,6 +1,6 @@
 # Aras Type A walkthrough
 
-A 3D home you can walk through, with three design concepts: Golden Oak, Walnut Gallery and Walnut Café.
+A 3D home you can walk through, with two design concepts: Golden Oak and Walnut Café.
 
 **Open it here: https://maasdi.github.io/aras/**
 
