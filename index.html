@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Aras Type A walkthrough</title>
-<meta name="description" content="A 3D walkthrough of a two-bedroom apartment, Aras Residences Type A, at sunset. Look down into the roofless home, open a numbered room, slide the time from morning to night, or walk through. A drop-down switches between two design concepts: Golden Oak, the show unit with its island, and Walnut Café, with a round table and a marble bar. Also hides furniture and measures distances. A virtual home tour or floor plan viewer.">
+<meta name="description" content="A 3D walkthrough of a two-bedroom apartment, Aras Residences Type A, at sunset. Look down into the roofless home, open a numbered room, slide the time from morning to night, or walk through. A drop-down switches between two design concepts: Show Unit, with its island, and Walnut Café, with an olive green sofa, a round table, a marble bar and a shoe cabinet with a mirror by the door. It can also hide the furniture. A virtual home tour or floor plan viewer.">
 <meta property="og:title" content="Aras Type A walkthrough">
 <meta property="og:description" content="Walk through a two-bedroom home in 3D and switch between two design concepts.">
 <meta property="og:type" content="website">
@@ -11,7 +11,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=94973061">
+<link rel="stylesheet" href="style.css?v=c8f3a8d4">
 <script>
 window.again = () => location.replace(location.pathname + '?again=' + Date.now());
 window.help = () => { const p = document.getElementById('pct'), b = document.getElementById('retry'); if (window.opened || !p) return; p.textContent = 'This is taking too long. Close other tabs or apps, then try again. If it still fails, try another browser.'; b.hidden = false; b.onclick = window.again; };
@@ -30,15 +30,15 @@ setTimeout(() => { if (document.getElementById('pct')?.textContent === '0%') win
   <div id="title"><h1>Aras Residences</h1><p id="where">Type A</p></div>
   <button id="walk" class="cta">Walk inside</button>
 </header>
-<div id="note"><div id="tapeinfo" role="status" hidden></div><button id="tapeend" class="glass" hidden>Stop measuring</button></div>
+<div id="note"><div id="notice" role="status" hidden></div></div>
 <div id="map" class="glass" aria-label="Floor plan" hidden></div>
 <p id="intro">Tap a room to look inside</p>
 <div id="stick" aria-hidden="true"><i></i></div>
 <footer>
-  <div id="concepts" class="panel" aria-label="Design" hidden><button id="d-a" aria-current="true">Golden Oak<small>As you saw it, with the island</small></button><button id="d-c" aria-current="false">Walnut Café<small>Round table, short marble bar</small></button></div>
+  <div id="concepts" class="panel" aria-label="Design" hidden><button id="d-a" aria-current="true">Show Unit<small>As you saw it, with the island</small></button><button id="d-c" aria-current="false">Walnut Café<small>Green sofa, round table, bar</small></button></div>
   <div id="rooms" class="panel" aria-label="Rooms" hidden><div id="views"><button id="over" aria-pressed="true">3D view</button><button id="plan" aria-pressed="false">Floor plan</button></div><div id="list"></div></div>
   <div id="light" class="panel" aria-label="Light" hidden><div id="time"><output id="clock" for="sun">7:15 PM</output><label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><input id="sun" type="range" min="8" max="22" step="0.05" value="19.25" aria-label="Time of day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></label></div><button id="lamps" class="switch" aria-pressed="true">Lamps</button></div>
-  <div id="more" class="panel" aria-label="More" hidden><button id="furn" class="switch" aria-pressed="true">Furniture</button><button id="mapbtn" class="switch" aria-pressed="false" hidden>Small map</button><button id="tape">Measure a distance</button><button id="about">About and help</button></div>
+  <div id="more" class="panel" aria-label="More" hidden><button id="furn" class="switch" aria-pressed="true">Furniture</button><button id="mapbtn" class="switch" aria-pressed="false" hidden>Small map</button><button id="about">About and help</button></div>
   <nav id="dock" aria-label="Tools"><button id="concept" aria-expanded="false" aria-controls="concepts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 11h16M12 11v9"/></svg>Design</button><button id="choose" aria-expanded="false" aria-controls="rooms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M7 21V4h10v17M13.5 12.5v.5"/></svg>Rooms</button><button id="lightbtn" aria-expanded="false" aria-controls="light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Light</button><button id="morebtn" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg>More</button></nav>
 </footer>
 <section id="card" role="dialog" aria-labelledby="cardname" hidden>
@@ -54,12 +54,12 @@ setTimeout(() => { if (document.getElementById('pct')?.textContent === '0%') win
     <li>Walls, doors and windows follow the developer's Type A plan: 850 sq ft, 8.8 m by 10.05 m overall.</li>
     <li>Colours and furniture copy the show unit. Sizes are worked out from the plan drawing, so allow a few centimetres either way.</li>
     <li>Best guesses: the balcony, the entrance, bedroom 2's wardrobe, the ceiling heights, the sunlight and the view outside.</li>
-    <li>Golden Oak is the show unit. Walnut Café is an idea, not a developer option. It also changes the kitchen doors, oven, wall panels and lamps. Before removing the real island, ask what is inside it, such as sockets or pipes.</li>
+    <li>Show Unit is the home as you saw it at the viewing. Walnut Café is an idea, not a developer option. It also changes the kitchen doors, oven, wall panels, curtains and lamps, and adds a shoe cabinet and mirror by the main door. Before removing the real island, ask what is inside it, such as sockets or pipes.</li>
     <li>With Furniture off, the kitchen, bathrooms, doors and air conditioners stay. Check with the developer what is really included.</li>
   </ul>
   <h2>Moving around</h2><p id="help"></p>
   <button id="close" class="cta">Close</button>
 </section>
 <div id="load"><div><h2>Opening the front door</h2><p>Loading a detailed 3D home.</p><div class="bar"><i id="bar"></i></div><p id="pct" role="status">0%</p><button id="retry" class="cta" hidden>Try again</button></div></div>
-<script type="module" src="app.js?v=94973061"></script>
+<script type="module" src="app.js?v=c8f3a8d4"></script>
 </body></html>
