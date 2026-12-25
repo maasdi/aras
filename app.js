@@ -23,8 +23,8 @@ const ROOMS = [
   { id: 'balcony', note: 'Off the living room', name: 'Balcony', pos: [424, 262], look: [424, 100, 1.4], box: [290, 190, 561, 314] },
 ];
 const DESIGNS = {
-  a: { name: 'Golden Oak', dir: '', empty: '', living: 'Sofa, TV wall and balcony doors', dining: 'Table for six by the light wall', kitchen: 'Island, hob and garden window', tag: 'Long island' },
-  c: { name: 'Walnut Café', dir: 'c/', empty: 'c/', living: 'Walnut TV unit, shelf and olive tree', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools', tag: 'Marble bar' },
+  a: { name: 'Golden Oak', dir: '', empty: '', living: 'Sofa, TV wall and balcony doors', dining: 'Table for six by the light wall', kitchen: 'Island, hob and garden window' },
+  c: { name: 'Walnut Café', dir: 'c/', empty: 'c/', living: 'Walnut TV unit, shelf and olive tree', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools' },
 };
 const PROBES = {
   main: { at: [600, 800, 1.35], box: [301, 323, 839, 1408, 2.85] },
@@ -57,15 +57,32 @@ async function grab(name, count = true) {
   }
   return new Blob(parts);
 }
-async function image(name, { srgb = true, repeat = false, max = 4096, count = true } = {}) {
-  const blob = await grab(name, count);
-  let bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  if (bmp.width > max) bmp = await createImageBitmap(bmp, { resizeWidth: max, resizeHeight: Math.round(bmp.height * max / bmp.width), resizeQuality: 'high' });
-  const t = new THREE.Texture(bmp);
-  t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = low ? 4 : 8; t.needsUpdate = true;
-  return t;
+let weak = false;
+const viaCanvas = async (blob, size) => {
+  const img = new Image(), url = URL.createObjectURL(blob); img.src = url; await img.decode();
+  const c = document.createElement('canvas'), k = Math.min(1, size / img.naturalWidth); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return c;
+};
+const viaBitmap = async (blob, size) => {
+  const raw = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, bmp = await createImageBitmap(blob, raw); if (bmp.width <= size) return bmp;
+  const small = await createImageBitmap(bmp, { ...raw, resizeWidth: size, resizeHeight: Math.round(bmp.height * size / bmp.width), resizeQuality: 'high' }); bmp.close(); return small;
+};
+async function image(name, { srgb = true, repeat = false, max = 4096, count = true, mips = true } = {}) {
+  const blob = await grab(name, count), big = !repeat;
+  const tries = [[viaBitmap, max], [viaBitmap, 1280], [viaCanvas, 1280], [viaCanvas, 1024], [viaCanvas, 512]];
+  for (const [i, [load, size]] of tries.entries()) {
+    if (weak && !i && big) continue;
+    let source; try { source = await load(blob, size); } catch (e) { if (i === tries.length - 1) throw e; continue; }
+    const t = new THREE.Texture(source);
+    t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (!mips) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
+    t.anisotropy = low ? 4 : 8; t.needsUpdate = true;
+    if (!big) return t;
+    renderer.initTexture(t); const fine = arrived(t); source.close?.();
+    if (fine || i === tries.length - 1) return t;
+    weak = true; t.dispose();
+  }
 }
 
 /* ---------- renderer ---------- */
@@ -73,6 +90,18 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.CustomToneMapping;
 renderer.localClippingEnabled = false;
+canvas.addEventListener('webglcontextrestored', () => location.reload());
+const probeRT = new THREE.WebGLRenderTarget(1, 1), probeScene = new THREE.Scene(), probeCam = new THREE.Camera();
+const probeQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: { t: { value: null } }, depthTest: false, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `uniform sampler2D t;void main(){vec3 a=vec3(0.),b=vec3(0.);for(int i=0;i<256;i++){vec2 p=(vec2(float(i%16),float(i/16))+.5)/16.;a+=textureLod(t,p,0.).rgb;b+=textureLod(t,p,3.).rgb;}
+    gl_FragColor=vec4(min(dot(a,vec3(1.)),dot(b,vec3(1.)))*.2,0.,0.,1.);}` }));
+probeQuad.frustumCulled = false; probeScene.add(probeQuad);
+function arrived(texture) {
+  const px = new Uint8Array(4); probeQuad.material.uniforms.t.value = texture;
+  renderer.setRenderTarget(probeRT); renderer.render(probeScene, probeCam); renderer.readRenderTargetPixels(probeRT, 0, 0, 1, 1, px); renderer.setRenderTarget(null);
+  return px[3] < 255 || px[0] > 2;
+}
 const outside = () => state.mode === 'over' || state.mode === 'plan';
 const maxRatio = Math.min(devicePixelRatio || 1, low ? 1.75 : 2);
 let ratio = maxRatio;
@@ -198,18 +227,22 @@ async function build() {
   const texNames = FILES.filter(f => f.name.startsWith('tex/') && f.name.endsWith('.webp')).map(f => f.name);
   const [mj, fj] = await Promise.all([
     grab('tex/mean.json').then(b => b.text()), grab('facade.json').then(b => b.text()), fetchDesign('a'), fetchWet(),
-    image('pano_day.webp').then(t => { pano.day = t; }), image('pano_eve.webp').then(t => { pano.eve = t; }),
-    ...texNames.map(n => image(n, { srgb: !n.includes('_n.'), repeat: true }).then(t => { textures[n.slice(4, -5)] = t; })),
+    image('pano_day.webp', { max: low ? 2048 : 4096 }).then(t => { pano.day = t; }), image('pano_eve.webp', { max: low ? 2048 : 4096 }).then(t => { pano.eve = t; }),
+    ...texNames.map(n => image(n, { srgb: !n.includes('_n.'), repeat: true, max: low ? 512 : 1024 }).then(t => { textures[n.slice(4, -5)] = t; })),
   ]);
   sky.material.uniforms.a.value = pano.day; sky.material.uniforms.b.value = pano.eve;
   means = JSON.parse(mj); buildFacade(JSON.parse(fj)); await showDesign('a');
 }
-const lightmap = (name, count) => image(name, { max: low ? 2048 : 4096, count });
+const lightmap = (name, count) => image(name, { max: low ? 2048 : 4096, count, mips: !low });
 async function fetchDesign(id, count = true) {
-  const d = DESIGNS[id], g = n => grab(d.dir + n, count), lm = n => lightmap(d.dir + 'lm_' + n + '.webp', count);
-  const [home, sj, fd, fl, ld, ll] = await Promise.all([g('home.json').then(b => b.text()), g('scene.json').then(b => b.text()), lm('fixed_D'), lm('fixed_L'), lm('loose_D'), lm('loose_L')]);
+  const d = DESIGNS[id], g = n => grab(d.dir + n, count);
+  const [home, sj] = await Promise.all([g('home.json').then(b => b.text()), g('scene.json').then(b => b.text()), fetchMaps(d, count)]);
   const { mats, col } = JSON.parse(sj);
-  Object.assign(d, { mats, col, fixed: [fd, fl], loose: [ld, ll], gltf: await unpack(home) });
+  Object.assign(d, { mats, col, gltf: await unpack(home) });
+}
+async function fetchMaps(d, count = true) {
+  const m = []; for (const n of ['fixed_D', 'fixed_L', 'loose_D', 'loose_L']) m.push(await lightmap(d.dir + 'lm_' + n + '.webp', count));
+  d.fixed = m.slice(0, 2); d.loose = m.slice(2);
 }
 const wet = {};
 const unpack = home => new GLTFLoader().parseAsync(Uint8Array.from(atob(JSON.parse(home).glb), c => c.charCodeAt(0)).buffer, '');
@@ -228,7 +261,7 @@ function buildDesign(d) {
     const group = part || (g.name.startsWith('loose') ? 'loose' : 'fixed'), defs = part ? wet.mats : d.mats;
     const mesh = new THREE.Mesh(o.geometry, madeMaterials[[name, room, group]] ||= makeMaterial(name, room, part ? 'wet' : group, defs, means));
     mesh.applyMatrix4(o.matrixWorld); mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = false;
-    mesh.userData = { name, room, group, shared: !!part }; p.all.push(mesh);
+    mesh.userData = { name, room, group }; p.all.push(mesh);
     if (name === 'sheer') mesh.renderOrder = 1; if (defs[name].kind === 'glass') mesh.renderOrder = 2;
     if (name === 'ceil') p.ceil.push(mesh); if (name === 'cap') p.cap.push(mesh); if (name === 'down') p.down.push(mesh);
     if (group === 'loose') p.loose.push(mesh); if (name === 'tile') p.tileFloor.push(mesh); if (name === 'mirror' && mirrors[room]) p.mirror[room] = mesh;
@@ -236,16 +269,14 @@ function buildDesign(d) {
   }
   delete d.gltf;
 }
-const recent = [];
 async function showDesign(id) {
   const d = DESIGNS[id]; if (!d.parts) buildDesign(d);
   if (!state.furn) await emptyMaps(d);
   for (const m of parts.all) scene.remove(m);
-  parts = d.parts; pickable = d.pickable; COL = d.col; state.design = id; lit.length = 0;
+  parts = d.parts; pickable = d.pickable; COL = d.col; state.design = id; shown = ''; lit.length = 0;
   for (const m of parts.all) scene.add(m);
   useLightmaps(d);
-  recent.splice(0, 0, ...recent.splice(0).filter(q => q !== id)); recent.unshift(id);
-  if (low) for (const q of recent.slice(2)) { for (const t of [...DESIGNS[q].fixed, ...DESIGNS[q].loose, ...(DESIGNS[q].emptied || [])]) t.dispose(); for (const m of DESIGNS[q].parts.all) if (!m.userData.shared) m.geometry.dispose(); }
+  if (weak) for (const q of Object.values(DESIGNS)) if (q !== d && q.fixed) { for (const t of [...q.fixed, ...q.loose, ...(q.emptied || [])]) t.dispose(); q.fixed = q.loose = q.emptied = null; }
 }
 async function emptyMaps(d) {
   const load = p => Promise.all(['D', 'L'].map(n => lightmap(p + 'lm_empty_' + n + '.webp', false)));
@@ -392,20 +423,20 @@ const view = { x: 0, y: 0, w: innerWidth, h: innerHeight };
 const TARGET = { over: new THREE.Vector3(4.4, -.4, -4.9), plan: new THREE.Vector3(4.4, 0, -5.02) };
 function outPose(mode) {
   const a = innerWidth / innerHeight, t = Math.tan(21 / 57.3);
-  if (mode === 'plan') { const room = Math.max(.5, 1 - 262 / innerHeight); return new THREE.Vector3(4.4, Math.max(10.6 / 2 / t / room, 9.9 / 2 / t / a) + 1.6, -4.9); }
-  return new THREE.Vector3(-.46, .98, .62).normalize().multiplyScalar(a < 1 ? 15.6 / Math.max(.45, a) : 15.5).add(TARGET.over);
+  if (mode === 'plan') { const room = Math.max(.5, 1 - 190 / innerHeight); return new THREE.Vector3(4.4, Math.max(10.6 / 2 / t / room, 9.9 / 2 / t / a) + 1.6, -4.9); }
+  return new THREE.Vector3(-.46, .98, .62).normalize().multiplyScalar(a < 1 ? 16.7 / Math.max(.45, a) : 17.2).add(TARGET.over);
 }
 const angles = (from, to) => { const d = to.clone().sub(from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 const short = a => Math.atan2(Math.sin(a), Math.cos(a));
 const quatOf = (y, p) => new THREE.Quaternion().setFromEuler(new THREE.Euler(p, y, 0, 'YXZ'));
 const shift = { x: 0, y: 0 };
-const shiftGoal = () => state.mode === 'over' ? (view.w > 900 ? [-.10, .05] : [-.025, .06]) : state.mode === 'plan' ? [0, view.w > 700 ? .075 : 0] : [0, 0];
+const shiftGoal = () => state.mode === 'over' ? [-.005, .02] : state.mode === 'plan' ? [0, .015] : [0, 0];
 function applyShift() { if (outside() || fly) camera.setViewOffset(view.w, view.h, shift.x * view.w, shift.y * view.h, view.w, view.h); else camera.clearViewOffset(); }
 function setFov() { const a = view.w / view.h; camera.aspect = a; camera.fov = outside() ? 42 : a < .8 ? 76 : a < 1.2 ? 72 : 60; camera.updateProjectionMatrix(); applyShift(); }
 function setMode(m) {
   state.mode = m; document.body.classList.remove('over', 'plan', 'card', 'walking'); document.body.classList.add(m === 'walk' ? 'walking' : m);
-  $('over').setAttribute('aria-pressed', m === 'over'); $('plan').setAttribute('aria-pressed', m === 'plan'); $('walk').textContent = m === 'walk' ? 'Leave walk' : 'Walk inside';
-  $('card').hidden = m !== 'card'; showConcepts(false); m === 'card' ? $('frame').after($('designs')) : $('pick').before($('designs')); layout(); if (m !== 'walk') $('chosen').textContent = '9 rooms';
+  $('over').setAttribute('aria-pressed', m === 'over'); $('plan').setAttribute('aria-pressed', m === 'plan'); $('walk').textContent = m === 'walk' ? 'Leave walk' : 'Walk inside'; $('tape').hidden = m === 'card'; $('mapbtn').hidden = m !== 'walk';
+  $('card').hidden = m !== 'card'; openPanel(null); layout();
 }
 function layout() {
   if (state.mode === 'card') { const c = $('card'), x = c.offsetLeft + $('frame').offsetLeft, y = c.offsetTop + $('frame').offsetTop; Object.assign(view, { x, y, w: Math.max(40, $('frame').offsetWidth), h: Math.max(40, $('frame').offsetHeight) }); }
@@ -425,6 +456,7 @@ function toOut(mode) {
 function place(r) { visited = { r, p: centre(nearest(at(...r.pos, EYE))) }; me.copy(visited.p); [yaw, pitch] = angles(me, at(...r.look)); path = []; endLook = null; vel.set(0, 0, 0); }
 let opener = null;
 function openCard(r) {
+  if (state.mode === 'card') { place(r); nameCard(r); step(.001); wake(); return; }
   if (fly) { const f = fly; fly = null; camera.position.copy(f.p1); camera.quaternion.copy(f.q1); f.done(); }
   opener = document.activeElement; draw(); const b = $('blur'); b.width = Math.min(900, canvas.width); b.height = Math.round(b.width * canvas.height / canvas.width); b.getContext('2d').drawImage(canvas, 0, 0, b.width, b.height);
   cardFrom = outside() ? state.mode : 'plan'; orbit.enabled = false; clearTape(); canvas.style.opacity = 0; place(r); nameCard(r); setMode('card'); dress(); step(.001); draw();
@@ -466,7 +498,7 @@ const up = e => {
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('wheel', e => { if (state.mode === 'walk') { e.preventDefault(); path = []; vel.add(new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(-e.deltaY * .004)); wake(); } }, { passive: false });
 const KEY = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', KeyQ: 'tl', KeyE: 'tr' };
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape') { if (!$('info').hidden) return about(false); if (!$('concepts').hidden) { showConcepts(false); return $('concept').focus(); } if (state.mode === 'card') return closeCard(); if (!$('list').hidden) return showList(false); } const k = KEY[e.code]; if (!k || outside() || (state.mode === 'card' && !k.startsWith('t')) || e.target.id === 'sun') return; keys[k] = 1; path = []; endLook = null; e.preventDefault(); wake(); });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape') { if (!$('info').hidden) return about(false); const open = panelOpen(); if (open) { openPanel(null); return $(PANELS[open]).focus(); } if (state.mode === 'card') return closeCard(); } const k = KEY[e.code]; if (!k || outside() || (state.mode === 'card' && !k.startsWith('t')) || e.target.id === 'sun') return; keys[k] = 1; path = []; endLook = null; e.preventDefault(); wake(); });
 addEventListener('keyup', e => { const k = KEY[e.code]; if (k) keys[k] = 0; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 {
@@ -481,7 +513,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
 const tape = { a: null, objs: new THREE.Group() }; scene.add(tape.objs);
 const tapeMat = new THREE.MeshBasicMaterial({ color: '#e0662a', depthTest: false, transparent: true, toneMapped: false });
 const say = t => { $('tapeinfo').hidden = !t; $('tapeinfo').textContent = t || ''; };
-function clearTape() { tape.a = null; for (const o of [...tape.objs.children]) { o.geometry.dispose(); tape.objs.remove(o); } $('tape').setAttribute('aria-pressed', state.tape); say(state.tape && state.mode !== 'card' ? 'Tap the first point' : ''); }
+function clearTape() { tape.a = null; for (const o of [...tape.objs.children]) { o.geometry.dispose(); tape.objs.remove(o); } $('tapeend').hidden = !state.tape || state.mode === 'card'; say(state.tape && state.mode !== 'card' ? 'Tap the first point' : ''); }
 function dot(p) { const d = new THREE.Mesh(new THREE.SphereGeometry(outside() ? .06 : .018, 16, 12), tapeMat); d.position.copy(p); d.renderOrder = 9; tape.objs.add(d); }
 function tapeAt(p) {
   if (!tape.a) { clearTape(); tape.a = p.clone(); dot(p); say('Now tap the second point'); } else {
@@ -497,11 +529,12 @@ const probeRoom = (px, py) => [ROOMS[3], ...ROOMS].find(({ box: b }) => px >= b[
 const roomAt = v => probeRoom(v.x / M + 278, 1525 + v.z / M);
 $('list').innerHTML = ROOMS.map(r => `<button id="go-${r.id}"><span>${num(r)}</span>${r.name}</button>`).join('');
 $('dots').innerHTML = ROOMS.map(r => `<button id="dot-${r.id}" aria-label="${r.name}"><i>${num(r)}</i><figure><img alt="" data-t="${r.id}"><figcaption>${r.name}</figcaption></figure></button>`).join('');
-$('cards').innerHTML = ['living', 'kitchen', 'master'].map(id => ROOMS.find(r => r.id === id)).map(r => `<button id="card-${r.id}"><img alt="" data-t="${r.id}"><span>${r.name}<small>${{ living: 'Balcony doors', kitchen: 'Long island', master: 'Own bathroom' }[r.id]}</small></span></button>`).join('');
-const showList = on => { $('list').hidden = !on; $('choose').setAttribute('aria-expanded', on); };
-const showConcepts = on => { $('concepts').hidden = !on; $('concept').setAttribute('aria-expanded', on); };
-$('choose').onclick = () => { showConcepts(false); showList($('list').hidden); };
-for (const r of ROOMS) { $('go-' + r.id).onclick = () => { showList(false); visit(r); }; $('dot-' + r.id).onclick = () => openCard(r); const c = $('card-' + r.id); if (c) c.onclick = () => openCard(r); }
+const PANELS = { concepts: 'concept', rooms: 'choose', light: 'lightbtn', more: 'morebtn' };
+const openPanel = id => { for (const k in PANELS) { $(k).hidden = k !== id; $(PANELS[k]).setAttribute('aria-expanded', k === id); } document.body.classList.toggle('open', !!id); };
+const panelOpen = () => Object.keys(PANELS).find(k => !$(k).hidden);
+for (const k in PANELS) $(PANELS[k]).onclick = () => openPanel($(k).hidden ? k : null);
+addEventListener('pointerdown', e => { if (panelOpen() && !e.target.closest('footer')) { openPanel(null); moved = 99; } });
+for (const r of ROOMS) { $('go-' + r.id).onclick = () => { openPanel(null); visit(r); }; $('dot-' + r.id).onclick = () => openCard(r); }
 $('over').onclick = () => toOut('over'); $('plan').onclick = () => toOut('plan');
 $('walk').onclick = () => state.mode === 'walk' ? toOut('plan') : enterWalk(ROOMS[0]);
 $('shut').onclick = closeCard; $('enter').onclick = () => enterWalk();
@@ -522,30 +555,29 @@ $('furn').onclick = async () => {
 let busy = false;
 const designButtons = Object.keys(DESIGNS).map(k => $('d-' + k));
 function markDesign(id) {
-  designButtons.forEach(b => b.setAttribute('aria-current', b.id === 'd-' + id)); $('conceptname').textContent = DESIGNS[id].name;
+  designButtons.forEach(b => b.setAttribute('aria-current', b.id === 'd-' + id));
   const d = DESIGNS[id]; for (const r of ROOMS) if (d[r.id]) r.note = d[r.id];
-  $('card-kitchen').querySelector('small').textContent = d.tag; if (state.mode === 'card' && visited) nameCard(visited.r);
+  if (state.mode === 'card' && visited) nameCard(visited.r);
 }
 async function chooseDesign(id) {
   if (busy || id === state.design) return; busy = true; const d = DESIGNS[id]; markDesign(id);
   try {
-    if (!d.parts) {
-      const files = FILES.filter(f => f.name.startsWith(d.dir) && !f.name.includes('empty')), sum = files.reduce((s, f) => s + f.size, 0), from = got;
+    if (!d.parts || !d.fixed) {
+      const files = FILES.filter(f => (d.dir ? f.name.startsWith(d.dir) : !f.name.includes('/')) && !f.name.includes('empty')), sum = files.reduce((s, f) => s + f.size, 0), from = got;
       const tell = setInterval(() => say(`Setting up ${d.name}, ${Math.min(99, Math.round((got - from) / sum * 100))}%`), 120);
-      try { await fetchDesign(id); } finally { clearInterval(tell); }
+      try { await (d.gltf || d.parts ? fetchMaps(d) : fetchDesign(id)); } finally { clearInterval(tell); }
     }
     await showDesign(id); say(''); settled(); if (outside() && !fly) await thumbnails(); draw();
   } catch (e) { console.error(e); markDesign(state.design); say('That design could not load. Try again.'); setTimeout(() => say(''), 4000); }
   busy = false; wake();
 }
-for (const k in DESIGNS) $('d-' + k).onclick = () => { showConcepts(false); $('concept').focus({ preventScroll: true }); chooseDesign(k); };
-$('concept').onclick = () => { showList(false); showConcepts($('concepts').hidden); };
-addEventListener('pointerdown', e => { if (!e.target.closest('#designs')) showConcepts(false); });
-$('tape').onclick = () => { state.tape = !state.tape; clearTape(); wake(); };
-function about(on) { $('info').hidden = !on; $('about').setAttribute('aria-expanded', on); (on ? $('close') : $('about')).focus(); }
+for (const k in DESIGNS) $('d-' + k).onclick = () => { openPanel(null); chooseDesign(k); };
+const measure = on => { state.tape = on; openPanel(null); clearTape(); wake(); };
+$('tape').onclick = () => measure(true); $('tapeend').onclick = () => measure(false);
+function about(on) { $('info').hidden = !on; openPanel(null); (on ? $('close') : $('morebtn')).focus(); }
 $('about').onclick = () => about($('info').hidden); $('close').onclick = () => about(false);
-$('help').textContent = (touch ? 'Tap a number to open a room, then drag to look around. While walking, tap the floor to go there or use the round pad. Pinch to zoom the plan.' : 'Click a number to open a room, then drag to look around. While walking, click the floor to go there, or use the W A S D and arrow keys. Scroll to zoom the plan.');
-$('mapbtn').onclick = () => { const on = $('map').hidden; $('map').hidden = !on; $('mapbtn').setAttribute('aria-expanded', on); };
+$('help').textContent = (touch ? 'Tap a room, or pick one under Rooms, then drag to look around. While walking, tap the floor to go there or use the round pad. Pinch to zoom the plan.' : 'Click a room, or pick one under Rooms, then drag to look around. While walking, click the floor to go there, or use the W A S D and arrow keys. Scroll to zoom the plan.');
+$('mapbtn').onclick = () => { const on = $('map').hidden; $('map').hidden = !on; $('mapbtn').setAttribute('aria-pressed', on); };
 function makeMap() {
   $('map').innerHTML = `<svg viewBox="-.1 -.1 9.2 10.5" role="img" aria-label="Floor plan with your position">` + ROOMS.map(r => { const [a, b, c, d] = r.box, p = at(a, b), q = at(c, d); return `<rect data-r="${r.id}" x="${p.x}" y="${10.3 + p.z}" width="${q.x - p.x}" height="${q.z - p.z}" fill="#5a4638"/>`; }).join('')
     + COL.filter(c => c[4] === 'wall').map(c => `<rect x="${c[0]}" y="${10.3 - c[3]}" width="${c[2] - c[0]}" height="${c[3] - c[1]}" fill="#f3e9dc"/>`).join('') + `<g id="you"><path d="M0 0L-.55 -1.1L.55 -1.1Z" fill="#f3e9dc" opacity=".55"/><circle r=".26" fill="#eab679" stroke="#241a16" stroke-width=".08"/></g></svg>`;
@@ -553,12 +585,12 @@ function makeMap() {
 }
 let shown = '';
 function whereAmI() {
-  if (outside()) { if (shown !== 'out') { shown = 'out'; $('where').textContent = 'Type A'; for (const q of ROOMS) $('go-' + q.id).removeAttribute('aria-current'); } return ''; }
+  if (outside()) { if (shown !== 'out') { shown = 'out'; $('where').textContent = 'Type A, ' + DESIGNS[state.design].name; for (const q of ROOMS) $('go-' + q.id).removeAttribute('aria-current'); } return ''; }
   const real = roomAt(me), r = visited && Math.hypot(me.x - visited.p.x, me.z - visited.p.z) < .5 ? visited.r : real, id = r?.id || '';
   $('you').setAttribute('transform', `translate(${me.x.toFixed(3)} ${(10.3 + me.z).toFixed(3)}) rotate(${(-yaw * 57.2958).toFixed(1)})`);
   if (state.mode === 'card') { const d = (Math.round(-yaw * 57.2958) % 360 + 360) % 360; $('deg').textContent = d + '°'; $('cone').setAttribute('transform', `rotate(${d})`); }
-  if (id !== shown && r) { shown = id; $('where').textContent = 'Type A, ' + r.name; for (const q of ROOMS) $('go-' + q.id).setAttribute('aria-current', q.id === id); }
-  if (r) $('chosen').textContent = r.name; return real?.id || '';
+  if (id !== shown && r) { shown = id; $('where').textContent = DESIGNS[state.design].name + ', ' + r.name; for (const q of ROOMS) $('go-' + q.id).setAttribute('aria-current', q.id === id); }
+  return real?.id || '';
 }
 const spots = { living: [510, 600], dining: [630, 995], kitchen: [640, 1330], hall: [900, 772], bed2: [900, 420], master: [1270, 505], bath1: [1215, 1050], bath2: [945, 1010], balcony: [424, 262] };
 function placeDots() {
@@ -568,7 +600,7 @@ function placeDots() {
 async function thumbnails() {
   const keep = { ...view }, stay = [me.clone(), yaw, pitch, camera.position.clone(), camera.quaternion.clone()]; Object.assign(view, { w: 304, h: 200 }); const pr = ratio, mode = state.mode; state.mode = 'walk'; ratio = 1; dress(); sizeUp();
   for (const r of ROOMS) { place(r); camera.position.copy(me); camera.quaternion.copy(quatOf(yaw, pitch)); draw(); const url = canvas.toDataURL('image/jpeg', .84); for (const i of document.querySelectorAll(`[data-t="${r.id}"]`)) i.src = url; }
-  me.copy(stay[0]); [yaw, pitch] = stay.slice(1, 3); camera.position.copy(stay[3]); camera.quaternion.copy(stay[4]); visited = null; shown = ''; state.mode = mode; $('chosen').textContent = '9 rooms'; ratio = pr; Object.assign(view, keep); dress(); sizeUp();
+  me.copy(stay[0]); [yaw, pitch] = stay.slice(1, 3); camera.position.copy(stay[3]); camera.quaternion.copy(stay[4]); visited = null; shown = ''; state.mode = mode; ratio = pr; Object.assign(view, keep); dress(); sizeUp();
 }
 
 /* ---------- frame loop ---------- */

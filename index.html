@@ -20,19 +20,18 @@
 <div id="dots"></div>
 <header>
   <div id="title"><h1>Aras Residences</h1><p id="where">Type A</p></div>
-  <nav class="glass" aria-label="View"><button id="over" aria-pressed="true">Overview</button><button id="plan" aria-pressed="false">Plan</button></nav>
   <button id="walk" class="cta">Walk inside</button>
 </header>
-<div id="designs" class="glass"><button id="concept" aria-expanded="false" aria-controls="concepts"><span>Design concept</span><b id="conceptname">Golden Oak</b></button><div id="concepts" hidden><button id="d-a" aria-current="true">Golden Oak<small>As you saw it, with the island</small></button><button id="d-c" aria-current="false">Walnut Café<small>Round table, short marble bar</small></button></div></div>
-<div id="pick" class="glass"><button id="choose" aria-expanded="false" aria-controls="list"><span>Choose a room</span><b id="chosen">9 rooms</b></button><div id="list" hidden></div></div>
-<div id="tapeinfo" class="glass" role="status" hidden></div>
+<div id="note"><div id="tapeinfo" role="status" hidden></div><button id="tapeend" class="glass" hidden>Stop measuring</button></div>
 <div id="map" class="glass" aria-label="Floor plan" hidden></div>
-<section id="intro"><h2>Explore Type A</h2><p>2 bedrooms, 2 bathrooms, 850 sq ft</p><div id="cards"></div></section>
+<p id="intro">Tap a room to look inside</p>
 <div id="stick" aria-hidden="true"><i></i></div>
 <footer>
-  <div id="time"><output id="clock" for="sun" class="glass">7:15 PM</output>
-    <label class="glass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><input id="sun" type="range" min="8" max="22" step="0.05" value="19.25" aria-label="Time of day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></label></div>
-  <div id="tools" class="glass"><button id="lamps" aria-pressed="true">Lamps</button><button id="furn" aria-pressed="true">Furniture</button><button id="tape" aria-pressed="false">Measure</button><button id="mapbtn" aria-expanded="false" aria-controls="map">Map</button><button id="about" aria-expanded="false">About</button></div>
+  <div id="concepts" class="panel" aria-label="Design" hidden><button id="d-a" aria-current="true">Golden Oak<small>As you saw it, with the island</small></button><button id="d-c" aria-current="false">Walnut Café<small>Round table, short marble bar</small></button></div>
+  <div id="rooms" class="panel" aria-label="Rooms" hidden><div id="views"><button id="over" aria-pressed="true">3D view</button><button id="plan" aria-pressed="false">Floor plan</button></div><div id="list"></div></div>
+  <div id="light" class="panel" aria-label="Light" hidden><div id="time"><output id="clock" for="sun">7:15 PM</output><label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><input id="sun" type="range" min="8" max="22" step="0.05" value="19.25" aria-label="Time of day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></label></div><button id="lamps" class="switch" aria-pressed="true">Lamps</button></div>
+  <div id="more" class="panel" aria-label="More" hidden><button id="furn" class="switch" aria-pressed="true">Furniture</button><button id="mapbtn" class="switch" aria-pressed="false" hidden>Small map</button><button id="tape">Measure a distance</button><button id="about">About and help</button></div>
+  <nav id="dock" aria-label="Tools"><button id="concept" aria-expanded="false" aria-controls="concepts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 11h16M12 11v9"/></svg>Design</button><button id="choose" aria-expanded="false" aria-controls="rooms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16M7 21V4h10v17M13.5 12.5v.5"/></svg>Rooms</button><button id="lightbtn" aria-expanded="false" aria-controls="light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Light</button><button id="morebtn" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg>More</button></nav>
 </footer>
 <section id="card" role="dialog" aria-labelledby="cardname" hidden>
   <div id="frame"></div>
@@ -46,7 +45,7 @@
   <ul>
     <li>Walls, doors and windows follow the developer's Type A plan: 850 sq ft, 8.8 m by 10.05 m overall.</li>
     <li>Colours and furniture copy the show unit. Sizes are worked out from the plan drawing, so allow a few centimetres either way.</li>
-    <li>Best guesses: the second bathroom's fittings, the balcony, the entrance, bedroom 2's wardrobe, the ceiling heights, the sunlight and the view outside.</li>
+    <li>Best guesses: the balcony, the entrance, bedroom 2's wardrobe, the ceiling heights, the sunlight and the view outside.</li>
     <li>Golden Oak is the show unit. Walnut Café is an idea, not a developer option. It also changes the kitchen doors, oven, wall panels and lamps. Before removing the real island, ask what is inside it, such as sockets or pipes.</li>
     <li>With Furniture off, the kitchen, bathrooms, doors and air conditioners stay. Check with the developer what is really included.</li>
   </ul>
