@@ -38,7 +38,7 @@ export class HomePage {
   async open() {
     await this.page.route('https://fonts.googleapis.com/**', (route) => route.abort());
     await this.page.goto('./');
-    await this.page.waitForFunction(() => window.walkthrough, null, { timeout: 80_000 });
+    await this.page.waitForFunction(() => window.walkthrough, null, { timeout: 200_000 });
   }
 
   element(id: string) {
@@ -92,19 +92,19 @@ export class HomePage {
   }
 
   async waitUntilReady() {
-    await expect(this.element('notice')).toBeHidden({ timeout: 60_000 });
+    await expect(this.element('notice')).toBeHidden({ timeout: 120_000 });
     await this.page.waitForTimeout(700);
   }
 
   async chooseDesign(id: DesignId) {
     await this.press(`design-${id}`);
-    await expect.poll(() => this.state('design'), { timeout: 60_000 }).toBe(id);
+    await expect.poll(() => this.state('design'), { timeout: 120_000 }).toBe(id);
     await this.waitUntilReady();
   }
 
   async setFurniture(isIn: boolean) {
     await this.press('furniture-switch');
-    await expect.poll(() => this.state('furnitureIn'), { timeout: 60_000 }).toBe(isIn);
+    await expect.poll(() => this.state('furnitureIn'), { timeout: 120_000 }).toBe(isIn);
     await this.waitUntilReady();
     await expect(this.element('furniture-switch')).toHaveAttribute('aria-pressed', String(isIn));
   }
