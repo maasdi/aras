@@ -1,0 +1,25 @@
+#messages {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  top: calc(76px + env(safe-area-inset-top, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 4;
+}
+#stop-measuring {
+  pointer-events: auto;
+}
+.measuring #hint {
+  visibility: hidden;
+}
+#notice {
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--cream);
+  color: #241a16;
+  text-align: center;
+}

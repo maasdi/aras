@@ -1,0 +1,52 @@
+@media (max-width: 700px) {
+  header {
+    padding-inline: 14px;
+  }
+  #dock button {
+    flex-direction: column;
+    gap: 4px;
+    height: 54px;
+    font-size: 13px;
+  }
+  #dock svg {
+    width: 21px;
+  }
+  #dock,
+  .panel {
+    width: min(420px, 100%);
+  }
+  #card {
+    bottom: calc(98px + env(safe-area-inset-bottom, 0px));
+  }
+  #hint {
+    bottom: calc(98px + env(safe-area-inset-bottom, 0px));
+  }
+  #joystick {
+    bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+  #card-caption {
+    flex-wrap: wrap;
+  }
+  #card-caption .cta {
+    width: 100%;
+  }
+  #mini-map {
+    left: 14px;
+  }
+}
+@media (max-height: 520px) {
+  #compass span,
+  #card-number,
+  #card-note {
+    display: none;
+  }
+  #joystick {
+    bottom: 84px;
+  }
+}
+body:has(#notice:not([hidden])) #mini-map {
+  top: calc(130px + env(safe-area-inset-top, 0px));
+}
+#loading-retry {
+  margin-top: 16px;
+}

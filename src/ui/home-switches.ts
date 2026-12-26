@@ -1,0 +1,168 @@
+import { DESIGNS, DESIGN_IDS } from '../config/designs.ts';
+import { designSize, received } from '../loading/downloads.ts';
+import { isFlying } from '../navigation/flight.ts';
+import { rebuildWalkGrid, stepOutOfFurniture, walker } from '../navigation/walker.ts';
+import { draw } from '../rendering/draw.ts';
+import { wake } from '../rendering/frame-loop.ts';
+import { updateSize } from '../rendering/viewport.ts';
+import { captureZoneReflections } from '../rendering/zone-reflections.ts';
+import {
+  areEmptyRoomsReady,
+  fetchDesign,
+  fetchEmptyRoomLightmaps,
+  isDesignReady,
+} from '../scene/home-files.ts';
+import { showDesign, updateLightmaps } from '../scene/home.ts';
+import { applyLight } from '../scene/lighting.ts';
+import { isMovieAvailable, updateMovie } from '../scene/movie.ts';
+import { updateFurniture } from '../scene/visibility.ts';
+import { isOutside, state } from '../state.ts';
+import type { DesignId } from '../types.ts';
+import { byId } from './dom.ts';
+import { formatClock } from './format.ts';
+import { hideNotice, showErrorNotice, showNotice } from './notice.ts';
+import { closePanels } from './panels.ts';
+import { describeCard } from './room-card.ts';
+import { resetMeasurement } from './tape-measure.ts';
+import { takeThumbnails } from './thumbnails.ts';
+
+const REFLECTION_DELAY = 160;
+const PROGRESS_INTERVAL = 120;
+
+let isBusy = false;
+let reflectionTimer: number | undefined;
+
+const setPressed = (id: string, isPressed: boolean) =>
+  byId(id).setAttribute('aria-pressed', String(isPressed));
+
+function relight() {
+  applyLight();
+  clearTimeout(reflectionTimer);
+  reflectionTimer = window.setTimeout(() => {
+    captureZoneReflections();
+    wake();
+  }, REFLECTION_DELAY);
+  wake();
+}
+
+export function refreshMovie() {
+  updateMovie();
+  byId('movie-switch').hidden = !isMovieAvailable();
+  setPressed('movie-switch', state.movieOn);
+}
+
+function refreshHome() {
+  rebuildWalkGrid();
+  updateFurniture();
+  refreshMovie();
+  stepOutOfFurniture();
+  resetMeasurement();
+  relight();
+}
+
+export function markRequestedDesign(id: DesignId) {
+  state.requestedDesign = id;
+  for (const designId of DESIGN_IDS)
+    byId(`design-${designId}`).setAttribute('aria-current', String(designId === id));
+  if (state.mode === 'card' && walker.visited) describeCard(walker.visited.roomId);
+}
+
+async function fetchWithProgress(id: DesignId) {
+  const design = DESIGNS[id];
+  const alreadyReceived = received();
+  const showPercent = () => {
+    const percent = Math.round(((received() - alreadyReceived) / designSize(design)) * 100);
+    showNotice(`Setting up ${design.name}, ${Math.min(99, percent)}%`);
+  };
+  const timer = setInterval(showPercent, PROGRESS_INTERVAL);
+  try {
+    await fetchDesign(id);
+  } finally {
+    clearInterval(timer);
+  }
+}
+
+async function whileBusy({ work, onError }: { work: () => Promise<void>; onError: () => void }) {
+  if (isBusy) return;
+  isBusy = true;
+  try {
+    await work();
+  } catch (error) {
+    console.error(error);
+    onError();
+  }
+  isBusy = false;
+}
+
+function chooseDesign(id: DesignId) {
+  if (id === state.design) return Promise.resolve();
+  return whileBusy({
+    async work() {
+      markRequestedDesign(id);
+      if (!isDesignReady(id)) await fetchWithProgress(id);
+      await showDesign(id);
+      updateSize();
+      hideNotice();
+      refreshHome();
+      if (isOutside() && !isFlying()) takeThumbnails();
+      draw();
+      wake();
+    },
+    onError() {
+      markRequestedDesign(state.design);
+      showErrorNotice('That design could not load. Try again.');
+    },
+  });
+}
+
+function toggleFurniture() {
+  return whileBusy({
+    async work() {
+      if (state.furnitureIn && !areEmptyRoomsReady(state.design)) {
+        showNotice('Moving the furniture out');
+        await fetchEmptyRoomLightmaps(state.design);
+        hideNotice();
+      }
+      state.furnitureIn = !state.furnitureIn;
+      updateLightmaps();
+      setPressed('furniture-switch', state.furnitureIn);
+      refreshHome();
+    },
+    onError() {
+      showErrorNotice('The empty rooms could not load. Try again.');
+    },
+  });
+}
+
+function toggleLamps() {
+  state.lampsOn = !state.lampsOn;
+  setPressed('lamps-switch', state.lampsOn);
+  relight();
+}
+
+function toggleMovie() {
+  state.movieOn = !state.movieOn;
+  refreshMovie();
+  wake();
+}
+
+function changeTime() {
+  const slider = byId<HTMLInputElement>('time-slider');
+  state.hour = Number(slider.value);
+  const clock = formatClock(state.hour);
+  byId('clock').textContent = clock;
+  slider.setAttribute('aria-valuetext', clock);
+  relight();
+}
+
+export function setUpHomeSwitches() {
+  for (const id of DESIGN_IDS)
+    byId(`design-${id}`).onclick = () => {
+      closePanels();
+      chooseDesign(id);
+    };
+  byId('time-slider').oninput = changeTime;
+  byId('lamps-switch').onclick = toggleLamps;
+  byId('furniture-switch').onclick = toggleFurniture;
+  byId('movie-switch').onclick = toggleMovie;
+}

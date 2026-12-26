@@ -1,0 +1,28 @@
+#about-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(540px, calc(100% - 32px));
+  height: max-content;
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  background: #1c1513;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 26px;
+  z-index: 8;
+}
+#about-dialog h2 {
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+#about-dialog ul {
+  padding-left: 20px;
+  margin: 10px 0 20px;
+}
+#about-dialog li {
+  margin-bottom: 6px;
+}
+#about-close {
+  margin-top: 18px;
+}

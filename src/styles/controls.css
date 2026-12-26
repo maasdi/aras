@@ -1,0 +1,47 @@
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#time svg {
+  flex: none;
+  width: 20px;
+  color: var(--glow);
+}
+input[type='range'] {
+  flex: 1;
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  height: 42px;
+  margin: 0;
+  cursor: pointer;
+}
+input::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffe3a6 55%, #ef8a6b 80%, #5b5f96);
+}
+input::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ffe3a6 55%, #ef8a6b 80%, #5b5f96);
+}
+input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9.5px;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 0;
+}
+input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cream);
+  border: 0;
+}

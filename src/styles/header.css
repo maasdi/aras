@@ -1,0 +1,53 @@
+header {
+  position: fixed;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 0
+    max(20px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+  z-index: 3;
+}
+header > * {
+  pointer-events: auto;
+}
+header .cta {
+  justify-self: end;
+}
+#title {
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+h1 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+#location {
+  font-size: 13px;
+  color: var(--soft);
+}
+#room-list button {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+}
+#room-list span {
+  width: 18px;
+  flex: none;
+  color: var(--glow);
+  font-variant-numeric: tabular-nums;
+}
+#room-list [aria-current='true'] {
+  background: var(--cream);
+  color: #241a16;
+}
+#room-list [aria-current='true'] span {
+  color: inherit;
+}

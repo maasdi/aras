@@ -1,0 +1,119 @@
+:root {
+  color-scheme: dark;
+  --ink: #f7f0e6;
+  --soft: #cfc3b6;
+  --glass: rgba(20, 14, 13, 0.78);
+  --line: rgba(247, 240, 230, 0.16);
+  --cream: #f3e9dc;
+  --night: #14100f;
+  --glow: #eab679;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--ink);
+  font:
+    16px/1.5 'Inter Tight',
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+[hidden] {
+  display: none !important;
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#view {
+  touch-action: none;
+  outline: 0;
+  transition: opacity 0.35s;
+}
+#view:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--glow);
+}
+#card-backdrop {
+  filter: blur(16px) brightness(0.38);
+  transform: scale(1.06);
+  display: none;
+}
+.card #card-backdrop {
+  display: block;
+}
+#shade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    rgba(12, 8, 10, 0.5),
+    transparent 20%,
+    transparent 66%,
+    rgba(12, 8, 10, 0.62)
+  );
+}
+.card #shade {
+  display: none;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+button {
+  font:
+    500 14px/1 'Inter Tight',
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+}
+@media (hover: hover) {
+  button:hover {
+    background: rgba(247, 240, 230, 0.12);
+  }
+  .cta:hover {
+    background: #fff !important;
+  }
+}
+.cta {
+  background: var(--cream);
+  color: #241a16;
+}

@@ -1,0 +1,79 @@
+#room-dots button {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+  padding: 0;
+  border-radius: 50%;
+  z-index: 1;
+  font-variant-numeric: tabular-nums;
+  background: none !important;
+}
+#room-dots i {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  border-radius: 50%;
+  background: rgba(20, 14, 13, 0.86);
+  border: 1px solid rgba(247, 240, 230, 0.5);
+  font-size: 13px;
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    color 0.2s;
+}
+#room-dots button:hover i,
+#room-dots button:focus-visible i {
+  background: var(--cream);
+  color: #241a16;
+  transform: scale(1.2);
+}
+#room-dots figure {
+  position: absolute;
+  left: 50%;
+  bottom: 48px;
+  translate: -50% 0;
+  margin: 0;
+  width: 190px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 6px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s;
+  pointer-events: none;
+  text-align: left;
+}
+#room-dots figure img {
+  width: 100%;
+  display: block;
+  border-radius: 9px;
+}
+#room-dots figcaption {
+  padding: 8px 6px 6px;
+  font-size: 14px;
+}
+#room-dots button.low figure {
+  bottom: auto;
+  top: 48px;
+}
+@media (hover: hover) {
+  #room-dots button:hover,
+  #room-dots button:focus-visible {
+    z-index: 2;
+  }
+  #room-dots button:hover figure,
+  #room-dots button:focus-visible figure {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+body:not(.plan) #room-dots {
+  display: none;
+}

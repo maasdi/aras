@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aras-model"
+version = "1.0.0"
+description = "Builds the 3D home, its lighting and its pictures for the website."
+requires-python = "==3.13.*"
+dependencies = [
+    "bpy==5.3.1",
+    "numpy",
+    "pillow",
+    "pyoidn",
+    "scipy",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["aras_model*"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "C4", "E", "F", "I", "N", "PIE", "RUF", "SIM", "UP"]
+ignore = ["B905", "RUF002"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

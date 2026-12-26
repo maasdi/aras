@@ -1,0 +1,78 @@
+# How it works
+
+```mermaid
+flowchart LR
+  A["model/ (Python)<br/>shapes, light, pictures"] --> B["public/assets/<br/>3D models and pictures"]
+  B --> C["src/ (TypeScript)<br/>the website"]
+  C --> D["npm run deploy"] --> E["gh-pages branch<br/>the live site"]
+```
+
+Working out realistic light takes far too long for a phone. So `model/` does it once, ahead of time,
+and saves the light as pictures called **lightmaps**. The website only has to show them.
+
+## The website: `src/`
+
+| Folder        | Job                                                               |
+| ------------- | ----------------------------------------------------------------- |
+| `main.ts`     | Starts everything in order                                        |
+| `state.ts`    | The choices a visitor has made: design, time, lamps, furniture    |
+| `config/`     | Facts to edit: rooms, designs, floor plan, daylight, quality      |
+| `loading/`    | Downloads, the loading screen and pictures                        |
+| `scene/`      | The home itself, the view outside, the movie, what is visible     |
+| `rendering/`  | Drawing: materials, lightmaps, reflections, frame loop            |
+| `navigation/` | Moving: turning the overview, walking, finding a way around walls |
+| `ui/`         | Buttons, panels, room cards, small map, tape measure              |
+| `styles/`     | How the page looks                                                |
+
+## The 3D home: `model/aras_model/`
+
+| File or folder                | Job                                                      |
+| ----------------------------- | -------------------------------------------------------- |
+| `plan.py`                     | Walls, doors, windows and room areas from the floor plan |
+| `shell.py`                    | Turns the plan into walls, floors and ceilings           |
+| `materials.py`                | Every colour and surface                                 |
+| `geometry/`                   | Basic shapes: boxes, tubes, cushions, curtains, plants   |
+| `furniture/`                  | One file per room or kind of furniture                   |
+| `home.py`                     | Which furniture belongs to which design, in order        |
+| `pipeline/packing.py`         | Joins the pieces into a few large ones                   |
+| `pipeline/lighting.py`        | Works out the light, by day and with lamps               |
+| `pipeline/denoising.py`       | Removes the grain from the light                         |
+| `pipeline/finishing.py`       | Repairs small flaws and writes the 3D file               |
+| `pipeline/shared_bathroom.py` | The second bathroom, shared by both designs              |
+| `pictures/`                   | Surfaces, the view outside and the loading drawing       |
+
+Positions in `plan.py` are pixels on the floor plan. `plan_x` and `plan_y` turn them into metres.
+
+Some things are placed at random, such as leaves and chair angles. The random numbers start the same
+way each time, so the home always comes out the same. Adding something random in the middle changes
+what comes after it.
+
+## The files in `public/assets/`
+
+Each design has `home.glb` (shapes), `scene.json` (surfaces and what blocks walking) and `lightmaps/`:
+
+- `fixed`: walls, floors, ceilings and kitchen, with furniture in the home
+- `loose`: the furniture
+- `empty`: the same rooms with the furniture taken out
+
+Every lightmap has a `day` and a `lamps` version. The website mixes the two with the time slider.
+
+Materials in `home.glb` are named `material|room|tag`. The website uses the room to choose
+reflections, and the tag to know what to hide when the furniture is taken out.
+
+`movie.webp` in the Walnut Café is a finished picture that the model tool does not make.
+
+## Where to change what
+
+| I want to…                         | Go to                                                  |
+| ---------------------------------- | ------------------------------------------------------ |
+| Change a room's name, size or text | `src/config/rooms.ts`                                  |
+| Rename a design                    | `src/config/designs.ts`                                |
+| Change a colour or surface         | `materials.py`, then build the design                  |
+| Move or change furniture           | the room's file in `furniture/`, then build the design |
+| Change the second bathroom         | `furniture/second_bathroom.py`, then build `bathroom`  |
+| Add a design                       | `designs.py`, `home.py` and `src/config/designs.ts`    |
+| Move a wall                        | `plan.py` and `src/config/plan.ts`, then build `all`   |
+
+After moving a wall, run `python -m aras_model loading-plan` and paste the drawing into `index.html`.
+A test tells you when the two no longer match.

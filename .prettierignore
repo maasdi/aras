@@ -1,0 +1,7 @@
+dist
+public
+package-lock.json
+test-results
+playwright-report
+model/.venv
+model/build
