@@ -530,6 +530,16 @@ def cook_props():
         for e in(-.07,.066):box(x+e,kb+.05,.9,x+e+.004,kb+.13,1.12,'walnutw',.001)
         for z in(.912,1.01):
             for k in range(3):cyl(x-.043+.043*k,kb+.09,z,z+.055,.017,('ochre','rust','stem')[k],14);cyl(x-.043+.043*k,kb+.09,z+.055,z+.068,.018,'steel',14)
+def entry_wall(xw,z1):
+    D,R,K=.11,.024,.09;a,b,c,e=Y(703),Y(768),Y(805),Y(1330)
+    swell=[(xw,a),(xw+D-.004,a),(xw+D,a-.004)]+[(xw+R+(D-R)*(1+math.cos(pi*i/20))/2,b+(c-b)*i/20) for i in range(21)]+[(xw+R,e),(xw,e)]
+    def slim(p0,p1,r0,r1):
+        n,s=Y(p0),Y(p1);arc=lambda r,cy,t0,t1:[(xw+D-r+r*math.cos(t0+(t1-t0)*i/8),cy+r*math.sin(t0+(t1-t0)*i/8)) for i in range(9)]
+        return [(xw,s)]+arc(r1,s+r1,-pi/2,0)+arc(r0,n-r0,0,pi/2)+[(xw,n)]
+    box(xw,Y(706),0,xw+.002,Y(697),z1,'black',0)
+    for p in(swell,slim(626,702.2,.05,.004),slim(352,418,.004,.05)):
+        prism(p,0,K,'kick',0,smooth=50);prism(p,K,z1,'cream',0,smooth=50);prism(p,2.505,2.515,'cap',0)
+    box(xw,Y(626),0,xw+.037,Y(418),K,'kick',.001);COL.append((xw,Y(805),xw+D+.01,Y(352),'loose'))
 def loose():
     setgroup('loose');T=.03
     if NEW:REMAP.update(oak='clad',cream='clad',bronze='clad',orange='rust' if DES=='b' else 'taupel',armchair='creamb')
@@ -538,8 +548,9 @@ def loose():
     z1=2.88
     def cream(a,b,t): 
         ys=sorted((Y(a),Y(b)));p=rr(xw-.1,ys[0],xw+t,ys[1],.05);box(xw,ys[0],0,xw+.002,ys[1],z1,'bronze',0);prism([(max(x,xw),y) for x,y in p],.0,z1,'cream',0,smooth=50)
-    for a_,b_ in((352,418),(626,700),(703,900),(903,1100),(1103,1330)):box(xw,Y(b_),2.505,xw+.085,Y(a_),2.515,'cap',0)
+    for a_,b_ in(() if DES=='a' else ((352,418),(626,700),(703,900),(903,1100),(1103,1330))):box(xw,Y(b_),2.505,xw+.085,Y(a_),2.515,'cap',0)
     if DES=='c':cream(352,1330,.09)
+    elif DES=='a':entry_wall(xw,z1)
     else:cream(352,418,.09);cream(626,700,.09);cream(703,900,.09);cream(903,1100,.09);cream(1103,1330,.09)
     if DES!='c':box(xw,Y(626),0,xw+.035,Y(418),z1,'oak',.002)
     COL.append((xw,Y(1330),xw+.1,Y(352),'loose'))
@@ -773,7 +784,7 @@ def bed2():
     for i in range(3):u=x0+(x1-x0)*i/3;box(u+.002,b-.02,.06,u+(x1-x0)/3-.002,b,2.84,'cream',.002);box(u+(.36 if i==0 else .03),b,1.0,u+(.372 if i==0 else .042),b+.018,1.35,'bronze',.003)
 def baths():
     s=Y(1181);x=X(1080);prism(rr(x+.54,s+.05,x+.77,s+.2,.01),.86,.868,'gold',.002);tube([(x+.55,s+.1,.905),(x+.76,s+.1,.905)],.036,'towel',14);lowplant(x+.1,s+.13,.86,.9)
-    prism(rr(X(1247)-.17,s+.25,X(1247)+.17,s+.5,.03),.447,.49,'towel',.018,3);box(X(1110),Y(1068),0,X(1190),Y(975),.02,'towel',.01,3)
+    prism(rr(X(1247)-.17,s+.25,X(1247)+.17,s+.5,.03),.447,.49,'towel',.018,3)
     bath2_props()
 def kitchen_faces():
     q=set()

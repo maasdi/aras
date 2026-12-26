@@ -1,7 +1,7 @@
 import json,os,glob
 copy=lambda a,b:open(b,'wb').write(open(a,'rb').read());copy('../da/site/home.glb','home.glb');open('scene.json','w').write(open('../da/site/scene.json').read())
 for m in 'DL':
-    for k in('loose','empty'):copy(f'../da/site/lm_{k}_{m}.webp',f'lm_{k}_{m}.webp')
+    for k in('loose','empty','fixed'):copy(f'../da/site/lm_{k}_{m}.webp',f'lm_{k}_{m}.webp')
 for d in 'c':
     os.makedirs(d,exist_ok=True);src=f'../d{d}/site/'
     copy(src+'home.glb',d+'/home.glb');open(d+'/scene.json','w').write(open(src+'scene.json').read())
