@@ -40,6 +40,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser -- --shard=${{ matrix.part }}/6
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: browser-failures-${{ matrix.part }}
+          path: test-results
 
   model:
     runs-on: ubuntu-latest

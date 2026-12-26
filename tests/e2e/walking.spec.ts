@@ -10,10 +10,10 @@ test('keys, room list and small map work while walking', async ({ home, page }) 
   await page.waitForTimeout(700);
   const start = await home.cameraPosition();
   await page.keyboard.down('w');
-  await page.waitForTimeout(1500);
+  await expect
+    .poll(async () => distanceBetween(start, await home.cameraPosition()))
+    .toBeGreaterThan(0.1);
   await page.keyboard.up('w');
-  await page.waitForTimeout(600);
-  expect(distanceBetween(start, await home.cameraPosition())).toBeGreaterThan(0.1);
 
   await home.press('map-switch');
   await expect(page.locator('#mini-map svg')).toBeVisible();

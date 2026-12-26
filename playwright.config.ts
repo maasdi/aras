@@ -13,6 +13,7 @@ export default defineConfig({
   retries: IS_CI ? 1 : 0,
   reporter: IS_CI ? [['list'], ['github']] : 'list',
   use: {
+    screenshot: 'only-on-failure',
     baseURL: process.env.SITE_URL ?? `http://localhost:${PORT}`,
     contextOptions: { reducedMotion: 'reduce' },
     launchOptions: {
