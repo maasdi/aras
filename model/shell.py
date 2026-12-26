@@ -67,7 +67,7 @@ for axis,N in((0,nx),(1,ny),(2,nz)):
                 else:
                     z=zs[p]
                     quad(m,[(X(xs[a0]),Y(ys[b0]),z),(X(xs[a1]),Y(ys[b0]),z),(X(xs[a1]),Y(ys[b1]),z),(X(xs[a0]),Y(ys[b1]),z)],(0,0,sgn))
-CE={'main':H,'bed2':2.85,'master':H,'bath1':2.5,'bath2':2.5,'balcony':2.8,'ledge':2.8,'foyer':2.6}
+CE={'main':H,'bed2':2.845,'master':H,'bath1':2.5,'bath2':2.5,'balcony':2.8,'ledge':2.8,'foyer':2.6}
 FL={'main':'tile','bed2':'walnut','master':'walnut','bath1':'bathfloor','bath2':'bathfloor','balcony':'balcfloor','ledge':'balcfloor','foyer':'tile'}
 F={(i,j):G[(i,j,0)] for i in range(nx) for j in range(ny)}
 f0={k:FL[v.replace('o:','')] for k,v in F.items() if real(v)}
