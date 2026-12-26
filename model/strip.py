@@ -14,6 +14,28 @@ for n in('fixed_lm','fixed_nolm'):
     for k in kn:m=bpy.data.materials[k].copy();m.name=k+'|kit';me.materials.append(m);names.append(k+'|kit')
     for f in kit:f.material_index=names.index(names[f.material_index]+'|kit')
     bmesh.ops.delete(bm,geom=q,context='FACES');bm.to_mesh(me);bm.free()
+def clean_edges(me):
+    names=[m.name for m in me.materials];bm=bmesh.new();bm.from_mesh(me);uv=bm.loops.layers.uv['LM'];seen=set();k=0
+    for v0 in bm.verts:
+        if v0 in seen or not names[v0.link_faces[0].material_index].startswith('doorframe'):continue
+        st=[v0];isl=[];seen.add(v0)
+        while st:
+            v=st.pop();isl.append(v)
+            for e in v.link_edges:
+                w=e.other_vert(v)
+                if w not in seen:seen.add(w);st.append(w)
+        size=[max(v.co[i] for v in isl)-min(v.co[i] for v in isl) for i in range(3)];a=min(range(3),key=lambda i:size[i])
+        if size[a]>.03:continue
+        faces={f for v in isl for f in v.link_faces};big=sorted((f for f in faces if abs(f.normal[a])>.9),key=lambda f:-f.calc_area())[:2]
+        if len(big)<2:continue
+        wall=lambda f:min(abs(f.calc_center_median()[a]-p) for p in PLANES[a])
+        front=max(big,key=wall);mid=sum((l[uv].uv for l in front.loops),Vector((0,0)))/len(front.loops)
+        for f in faces-set(big):
+            for l in f.loops:
+                n=min(front.loops,key=lambda q:(q.vert.co-l.vert.co).length);l[uv].uv=n[uv].uv.lerp(mid,.04);k+=1
+    print('EDGES',k);bm.to_mesh(me);bm.free()
+PLANES={0:[X(p) for p in(1057,1080,839,862,980,1197)],1:[Y(p) for p in(1408,1428,681,701,843,863,947,966)],2:[9]}
+clean_edges(bpy.data.objects['fixed_lm'].data)
 STONE=dict(bathdark='slatewall',bathlight='palewall',bathfloor='palefloor')
 for o in bpy.data.objects:
     if o.type!='MESH':continue

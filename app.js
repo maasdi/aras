@@ -442,19 +442,29 @@ function route(from, to) {
 let yaw = 0, pitch = 0, path = [], endLook = null, fly = null, visited = null;
 const me = at(470, 900, EYE), vel = new THREE.Vector3(), keys = {}, stick = { x: 0, y: 0 };
 const orbit = new OrbitControls(camera, canvas);
-Object.assign(orbit, { enableDamping: true, minDistance: 4, maxDistance: 40, maxPolarAngle: 1.3, zoomSpeed: .8 });
+Object.assign(orbit, { enableDamping: true, minDistance: 4, maxDistance: 60, maxPolarAngle: 1.3, zoomSpeed: .8 });
 const view = { x: 0, y: 0, w: innerWidth, h: innerHeight };
 const TARGET = { over: new THREE.Vector3(4.4, -.4, -4.9), plan: new THREE.Vector3(4.4, 0, -5.02) };
+const OVER_DIR = new THREE.Vector3(-.46, .98, .62).normalize();
+const HOME = [[-.05, .05], [5.18, .05], [8.98, -2.48], [-.05, -10.22], [8.98, -10.22]].flatMap(([x, z]) => [0, CUT_HEIGHT].map(y => new THREE.Vector3(x, y, z).sub(TARGET.over)));
+function fitOver() {
+  const w = innerWidth, h = innerHeight, wide = w > h, top = wide ? 14 : 76, bottom = h < 480 ? 104 : 116, side = 16, t = Math.tan(21 / 57.3);
+  const right = new THREE.Vector3(0, 1, 0).cross(OVER_DIR).normalize(), up = OVER_DIR.clone().cross(right);
+  const box = d => { const p = HOME.map(c => { const k = h / 2 / t / (d - c.dot(OVER_DIR)); return [c.dot(right) * k, c.dot(up) * k]; }), xs = p.map(q => q[0]), ys = p.map(q => q[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; };
+  let near = 12, far = 60;
+  for (let i = 0; i < 24; i++) { const d = (near + far) / 2, b = box(d); if (b[1] - b[0] > w - 2 * side || b[3] - b[2] > h - top - bottom) near = d; else far = d; }
+  const b = box(far); return { d: far, x: (b[0] + b[1]) / 2 / w, y: ((bottom - top) / 2 - (b[2] + b[3]) / 2) / h };
+}
 function outPose(mode) {
   const a = innerWidth / innerHeight, t = Math.tan(21 / 57.3);
   if (mode === 'plan') { const room = Math.max(.5, 1 - 190 / innerHeight); return new THREE.Vector3(4.4, Math.max(10.6 / 2 / t / room, 9.9 / 2 / t / a) + 1.6, -4.9); }
-  return new THREE.Vector3(-.46, .98, .62).normalize().multiplyScalar(a < 1 ? 16.7 / Math.max(.45, a) : 17.2).add(TARGET.over);
+  return OVER_DIR.clone().multiplyScalar(fitOver().d).add(TARGET.over);
 }
 const angles = (from, to) => { const d = to.clone().sub(from); return [Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; };
 const short = a => Math.atan2(Math.sin(a), Math.cos(a));
 const quatOf = (y, p) => new THREE.Quaternion().setFromEuler(new THREE.Euler(p, y, 0, 'YXZ'));
 const shift = { x: 0, y: 0 };
-const shiftGoal = () => state.mode === 'over' ? [-.005, .02] : state.mode === 'plan' ? [0, .015] : [0, 0];
+const shiftGoal = () => state.mode === 'over' ? [fitOver().x, fitOver().y] : state.mode === 'plan' ? [0, .015] : [0, 0];
 function applyShift() { if (outside() || fly) camera.setViewOffset(view.w, view.h, shift.x * view.w, shift.y * view.h, view.w, view.h); else camera.clearViewOffset(); }
 function setFov() { const a = view.w / view.h; camera.aspect = a; camera.fov = outside() ? 42 : a < .8 ? 76 : a < 1.2 ? 72 : 60; camera.updateProjectionMatrix(); applyShift(); }
 function setMode(m) {

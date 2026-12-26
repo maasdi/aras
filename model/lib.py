@@ -74,7 +74,7 @@ def prismbm(p,z0,z1,b=.004,seg=2):
         bev(bm,b,seg,es)
     return bm
 def prism(p,z0,z1,mat,b=.004,seg=2,**k): return add(prismbm(p,z0,z1,b,seg),mat,**k)
-def lathe(prof,at,mat,n=28,ribs=0,**k):
+def lathe(prof,at,mat,n=28,ribs=0,flip=False,**k):
     bm=bmesh.new();rings=[]
     for r,z in prof:
         rings.append([bm.verts.new((r*(1+ribs*math.cos(i*math.pi))*math.cos(2*math.pi*i/n),r*(1+ribs*math.cos(i*math.pi))*math.sin(2*math.pi*i/n),z)) for i in range(n)] if r>1e-5 else [bm.verts.new((0,0,z))])
@@ -85,6 +85,7 @@ def lathe(prof,at,mat,n=28,ribs=0,**k):
             q=list(dict.fromkeys(q))
             if len(q)>2: bm.faces.new(q)
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    if flip:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
     return add(bm,mat,at=at,**k)
 def cyl(x,y,z0,z1,r,mat,n=20,**k): return lathe([(0,z0),(r,z0),(r,z1),(0,z1)],(x,y,0),mat,n,**k)
 def tube(pts,r,mat,n=8,**k):
