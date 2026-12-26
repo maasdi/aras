@@ -30,8 +30,8 @@ const ROOMS = [
   { id: 'entry', note: 'Main door', name: 'Entrance', pos: [545, 1165], look: [318, 1262, 1.2], box: [290, 1190, 500, 1428] },
 ];
 const DESIGNS = {
-  a: { name: 'Show Unit', dir: '', empty: '', living: 'Sofa, TV wall and balcony doors', dining: 'Table for six by the light wall', kitchen: 'Island, hob and garden window', entry: 'Main door, with free wall beside it' },
-  c: { name: 'Walnut Café', dir: 'c/', empty: 'c/', film: 'c/film.webp', views: { living: { pos: [654, 856], look: [352, 575, 1.25] } }, living: 'Olive corner sofa and movie wall', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools', entry: 'Shoe cabinet and big mirror' },
+  a: { name: 'Show Unit', dir: '', empty: '', living: 'Sofa, TV wall and balcony doors', dining: 'Table for six by the light wall', kitchen: 'Island, hob and garden window', entry: 'Main door, with free wall beside it', bed2: 'Double bed and wardrobe' },
+  c: { name: 'Walnut Café', dir: 'c/', empty: 'c/', film: 'c/film.webp', views: { living: { pos: [654, 856], look: [352, 575, 1.25] }, bed2: { pos: [1003, 640], look: [835, 370, .95] } }, living: 'Olive corner sofa and movie wall', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools', entry: 'Shoe cabinet and big mirror', bed2: 'Single bed and work desk' },
 };
 const PROBES = {
   main: { at: [600, 800, 1.35], box: [301, 323, 839, 1408, 2.85] },
