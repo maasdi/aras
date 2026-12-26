@@ -40,11 +40,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser -- --shard=${{ matrix.part }}/6
-      - uses: actions/upload-artifact@v6
+      - name: Show what the page looked like when a test failed
         if: failure()
-        with:
-          name: browser-failures-${{ matrix.part }}
-          path: test-results
+        run: find test-results -name error-context.md -exec cat {} +
 
   model:
     runs-on: ubuntu-latest
