@@ -176,10 +176,10 @@ function patch(mat, { probe, group, planar, floor, vary }) {
       uBoxMin: { value: new THREE.Vector3(Math.min(a.x, c.x), 0, Math.min(a.z, c.z)) }, uBoxMax: { value: new THREE.Vector3(Math.max(a.x, c.x), b[4], Math.max(a.z, c.z)) },
       uProbe: { value: p }, uDay: U.uDay, uLamp: U.uLamp,
     }, planar ? planar.uniforms : {}, lm ? { tDay: lm[0], tLamp: lm[1] } : {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;${lm ? 'attribute vec2 uv1;varying vec2 vLM;' : ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;${lm ? 'attribute vec2 uv1;centroid varying vec2 vLM;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;${lm ? 'vLM=uv1;' : ''}`);
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;uniform vec3 uBoxMin,uBoxMax,uProbe;uniform vec3 uDay;uniform float uLamp;
-      ${lm ? 'varying vec2 vLM;uniform sampler2D tDay,tLamp;' : ''}${planar ? 'uniform sampler2D tPlanar;uniform mat4 uPlanarM;uniform float uPlanarOn;' : ''}`)
+      ${lm ? 'centroid varying vec2 vLM;uniform sampler2D tDay,tLamp;' : ''}${planar ? 'uniform sampler2D tPlanar;uniform mat4 uPlanarM;uniform float uPlanarOn;' : ''}`)
       .replace('#include <envmap_physical_pars_fragment>', envChunk);
     let maps = chunk.lights_fragment_maps;
     if (lm) maps = `
