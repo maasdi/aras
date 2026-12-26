@@ -711,7 +711,8 @@ def loose():
     if not NEW:lathe([(0,0),(.1,0),(.1,.012),(0,.012)],(X(655),Y(1450),.9),'oaklight',28)
     if DES=='a':pickle.dump(random.getstate(),open(RS,'wb'))
     else:random.setstate(pickle.load(open(RS,'rb')))
-    master();bed2();baths()
+    if DES=='c':REMAP.update(WALNUT_BED)
+    master();bed2();REMAP.clear();baths()
 
 def bulb(x,y,z,r):lathe([(r*math.sin(pi*i/14),-r*1.1*math.cos(pi*i/14)) for i in range(15)],(x,y,z),'lampshade',24)
 def bed(x0,y0,x1,y1,head,duv,pil,base='headboard'):
@@ -725,7 +726,16 @@ def bed(x0,y0,x1,y1,head,duv,pil,base='headboard'):
     yaw=pi/2 if s>0 else -pi/2
     for i in(-1,1):
         cushion((hx-s*.14,cy+i*w*.24,.53),.68,.46,.18,'bedwhite',yaw=yaw,tilt=.42,pipe=False,chop=.0);cushion((hx-s*.30,cy+i*w*.24,.54),.66,.44,.17,'bedwhite',yaw=yaw,tilt=.55,pipe=False,chop=.0)
-    for dy,dx,m,sz,h in pil:cushion((hx-s*dx,cy+dy,.56),sz,h,.15,m,yaw=yaw+random.uniform(-.2,.2),tilt=.5)
+    for dy,dx,m,sz,h in pil:cushion((hx-s*dx,cy+dy,.56),sz,h,.15,m,yaw=yaw+random.uniform(-.2,.2)*(DES!='c'),tilt=.5)
+WALNUT_BED=dict(bronze='walnutw',wallmaster='clad',greyfab='olive',curtain='curtainl',rugm='rugc',rugb='rugc',peony='ochre',goldfab='rust',leather='walnutw',oaklight='walnutw',cream='walnutw',headboard='walnutw',duvet='creamb',taupel='rust',fluted='walnutw',amber='dome',taupe='walnutw')
+def slats(x,s,ya,yb,z):
+    box(min(x,x+s*.038),ya,0,max(x,x+s*.038),yb,z,'darkwood',0);n=int((yb-ya)/.045);p=(yb-ya)/n
+    for i in range(n):u=ya+(i+.5)*p;box(min(x+s*.038,x+s*.06),u-p*.33,0,max(x+s*.038,x+s*.06),u+p*.33,z,'walnutw',.004,1)
+def bed_walnut(x,wall,s,y0,y1,foot,ya,yb,top,fw,fh,gap):
+    keep=dict(REMAP);REMAP.clear();st=random.getstate();cy=(y0+y1)/2;slats(x,s,ya,yb,top)
+    a,b=sorted((foot+s*.075,foot-s*.42));soft(a,y0-.09,.20,b,y1+.09,.650,'olive',.07,.010,20,4,4,drape=.5)
+    for i in(-1,1):frame(wall,cy+i*gap,1.42,fw,fh,s)
+    random.setstate(st);REMAP.update(keep)
 def master():
     e=X(1421);n=Y(220);w=X(1080)
     prism(rr(X(1118),Y(690),X(1340),Y(330),.3,14),0,.014,'rugm',.005)
@@ -735,7 +745,8 @@ def master():
     ya,yb=Y(862),n-.28;zl=1.08
     box(e-.02,ya,0,e-.001,yb,2.85,'bronze',0);k=6
     for i in range(k):
-        a=ya+(yb-ya)*i/k;b=ya+(yb-ya)*(i+1)/k;box(e-.045,a+.004,zl+.03,e-.02,b-.004,2.845,'wallmaster',.003);box(e-.08,a+.002,.0,e-.02,b-.002,zl-.04,'headboard',.006)
+        a=ya+(yb-ya)*i/k;b=ya+(yb-ya)*(i+1)/k;box(e-.045,a+.004,zl+.03,e-.02,b-.004,2.845,'wallmaster',.003)
+        if DES!='c':box(e-.08,a+.002,.0,e-.02,b-.002,zl-.04,'headboard',.006)
     box(e-.085,ya,zl-.04,e-.02,yb,zl-.025,'bronze',.002);box(e-.062,ya,zl-.024,e-.05,yb,zl-.012,'led',0)
     LIGHTS.append(('strip',e-.056,(ya+yb)/2,zl-.008,yb-ya,.02,22,(1,.76,.48),(pi,0,pi/2)))
     for y in(Y(660)-.0,Y(352)):
@@ -749,6 +760,7 @@ def master():
     bx,by=e-1.55,(y0+y1)/2-.05;prism(rr(bx-.15,by-.22,bx+.15,by+.22,.015),.622,.64,'darkwood',.004)
     for dx,dy in((-.05,-.08),(.06,.02)):lathe([(0,.003),(.055,.008),(.055,.012),(0,.008)],(bx+dx,by+dy,.64),'ceramic',22);lathe([(0,0),(.02,0),(.034,.04),(.036,.05),(.032,.05),(0,.04)],(bx+dx,by+dy,.65),'ceramic',22)
     lathe([(0,0),(.022,0),(.03,.05),(.018,.08)],(bx-.02,by+.13,.64),'glassware',16);florets((bx-.02,by+.13,.76),.06,90,.02,'peony')
+    if DES=='c':bed_walnut(e-.02,e-.0445,-1,y0,y1,e-2.09,ya,yb,zl-.04,.50,.70,.42)
     # vanity
     a,b=Y(860),Y(700);prism([(min(x,e-.03),y) for x,y in rr(e-.44,a,e+.2,b,.06)],.70,.73,'marble',.006);prism([(min(x,e-.03),y) for x,y in rr(e-.42,a+.015,e+.2,b-.015,.05)],.585,.698,'cream',.006)
     box(e-.425,(a+b)/2-.002,.59,e-.418,(a+b)/2+.002,.69,'bronze',0);COL.append((e-.44,a,e,b,'loose'))
@@ -785,17 +797,48 @@ def master():
         t=(X(1206),Y(318));cyl(*t,0,.02,.13,'black',28);cyl(*t,.02,.48,.018,'black',14);lathe([(0,0),(.2,0),(.205,.01),(.2,.02),(0,.02)],(*t,.48),'marble',36);prism(rr(t[0]-.07,t[1]-.05,t[0]+.07,t[1]+.05,.003),.50,.52,'book',.002);COL.append((t[0]-.18,t[1]-.18,t[0]+.18,t[1]+.18,'loose'))
     curtain(w+.02,X(1130),n-.15,.01,2.99,'curtain',.045);curtain(X(1376),e-.02,n-.15,.01,2.99,'curtain',.045);curtain(X(1120),X(1150),n-.07,.01,2.99,'sheer',.02,.07);curtain(X(1352),X(1385),n-.07,.01,2.99,'sheer',.02,.07)
     COL.append((w,n-.2,e,n,'loose'))
+def moved(fn,m):
+    k=len(OBJS);l=len(LIGHTS);fn()
+    for o in OBJS[k:]:o.data.transform(m)
+    for i in range(l,len(LIGHTS)):q=list(LIGHTS[i]);q[1:4]=m@Vector(q[1:4]);LIGHTS[i]=tuple(q)
+def sofa_bed():
+    L=1.98;h=.49;prism(rr(0,-h,L,h,.05),.10,.36,'walnutw',.015,3);prism(rr(.12,-h+.12,L-.12,h-.06,.02),.012,.10,'black',0)
+    soft(.03,-h+.03,.36,L-.03,h-.03,.52,'bedwhite',.06,.004,10);soft(.02,-h+.02,.40,L-.02,h-.02,.55,'creamb',.05,.005,18,4,4);soft(L-.48,-h-.02,.38,L+.0,h+.0,.572,'olive',.05,.006,16,4,4)
+    cushion((.17,0,.55),.72,.46,.18,'bedwhite',yaw=-pi/2,tilt=.42,pipe=False,chop=0);cushion((.35,0,.558),.44,.34,.13,'olive',yaw=-pi/2,tilt=.50,chop=0)
+def work_desk():
+    L,D,cx=1.20,.58,.52;box(0,.002,.715,L,D,.745,'walnutw',.005)
+    for x in(.02,L-.05):
+        for y in(.03,D-.06):box(x,y,0,x+.03,y+.03,.714,'black',.003)
+    box(cx-.10,.10,.746,cx+.10,.26,.758,'black',.003);box(cx-.02,.13,.758,cx+.02,.154,.98,'black',.003);box(cx-.31,.155,.87,cx+.31,.178,1.235,'black',.006)
+    box(cx-.30,.179,.99,cx+.30,.182,1.225,'bluegrey',0);box(cx-.30,.179,.885,cx+.30,.182,.989,'olive',0)
+    box(cx-.21,.36,.746,cx+.13,.47,.763,'canvas',.004);prism(rr(cx+.20,.37,cx+.26,.47,.028),.746,.773,'canvas',.008);lathe([(0,0),(.034,0),(.038,.085),(.033,.085),(.03,.01),(0,.01)],(L-.13,.40,.746),'rust',22)
+    x=.13;cyl(x,.17,.746,.762,.07,'black',24);tube([(x,.17,.76),(x-.02,.12,1.02),(x+.14,.26,1.17)],.007,'black',8);lathe([(.0,.07),(.03,.07),(.07,0),(.066,0),(.028,.063)],(x+.15,.27,1.11),'black',24);LIGHTS.append(('point',x+.15,.27,1.10,.03,0,3,(1,.72,.44),0))
+def work_chair():
+    for i in range(5):a=i*2*pi/5+.3;c,s=.27*math.cos(a),.27*math.sin(a);tube([(0,0,.09),(c,s,.065)],.016,'black',8);cyl(c,s,.0,.055,.026,'black',14)
+    cyl(0,0,.07,.42,.026,'black',16);prism(rr(-.24,-.23,.24,.23,.09),.42,.50,'creamb',.03,4,smooth=70);tube([(0,.18,.43),(0,.27,.50),(0,.27,.72)],.018,'black',10)
+    sweep([(-.21+.42*t/14,.20+.055*(1-((t-7)/7)**2)) for t in range(15)],lambda t:ov(.055,.60,1.0,.026,5),'creamb',smooth=80)
+def work_room(w,e,n):
+    keep=dict(REMAP);REMAP.clear();wf=Y(616);T=lambda x,y,a:Matrix.Translation((x,y,0))@Matrix.Rotation(a,4,'Z')
+    prism(rr(w+.75,n-2.65,e-.35,n-1.1,.25,12),0,.014,'rugb',.005);slats(w,1,wf+.03,n-.02,1.1);box(w,wf+.03,1.1,w+.064,n-.02,1.125,'walnutw',.002);frame(w+.0005,n-.74,1.42,.60,.60,1)
+    moved(sofa_bed,T(w+.07,n-.74,0));COL.append((w,n-1.25,w+2.07,n-.24,'loose'))
+    d=T(w+.062,n-1.36,-pi/2);moved(work_desk,d);COL.append((w,n-2.56,w+.65,n-1.36,'loose'))
+    moved(work_chair,T(w+.92,n-1.90,-pi/2+.3));COL.append((w+.68,n-2.14,w+1.18,n-1.66,'loose'))
+    LIGHTS.append(('strip',w+1.05,n-1.17,.085,1.6,.04,4,(1,.66,.36),(0,0,0)));REMAP.update(keep)
 def bed2():
-    w=X(743);e=X(1057);n=Y(220);prism(rr(X(790),Y(600),X(1040),Y(262),.3,14),0,.014,'rugb',.005)
-    y0,y1=Y(503),Y(308);bed(w+.08,y0,w+2.0,y1,-1,'duvet',((.46,.48,'goldfab',.42,.42),(-.05,.44,'goldfab',.42,.42),(-.42,.50,'goldfab',.44,.44)),'taupe');COL.append((w,y0-.05,w+2.05,y1+.05,'loose'))
-    box(w,Y(612),0,w+.06,n-.02,1.1,'headboard',.006);box(w,Y(612),1.1,w+.064,n-.02,1.125,'bronze',.002)
-    LIGHTS.append(('strip',w+1.05,y0+.1,.085,1.6,.05,5,(1,.66,.36),(0,0,0)));LIGHTS.append(('strip',w+1.85,(y0+y1)/2,.085,1.2,.05,4,(1,.66,.36),(0,0,pi/2)))
-    for y in(Y(268),Y(543)):
-        box(w+.06,y-.19,.12,w+.44,y+.19,.5,'cream',.03,4);prism(rr(w+.065,y-.18,w+.435,y+.18,.02),.5,.508,'blackgloss',.002);COL.append((w,y-.2,w+.45,y+.2,'loose'))
-    y=Y(268);lathe([(0,0),(.05,0),(.05,.015),(.01,.03),(.01,.08),(0,.08)],(w+.24,y,.508),'gold',22);lathe([(.02,0),(.075,.05),(.085,.1),(.06,.16),(.0,.18)],(w+.24,y,.575),'smoke',24);lathe([(0,0),(.03,.03),(.0,.07)],(w+.24,y,.62),'lampshade',14);LIGHTS.append(('point',w+.24,y,.66,.04,0,3,(1,.68,.38),0))
+    w=X(743);e=X(1057);n=Y(220)
+    if DES=='c':work_room(w,e,n)
+    else:
+        prism(rr(X(790),Y(600),X(1040),Y(262),.3,14),0,.014,'rugb',.005)
+        y0,y1=Y(503),Y(308);bed(w+.08,y0,w+2.0,y1,-1,'duvet',((.46,.48,'goldfab',.42,.42),(-.05,.44,'goldfab',.42,.42),(-.42,.50,'goldfab',.44,.44)),'taupe');COL.append((w,y0-.05,w+2.05,y1+.05,'loose'))
+        box(w,Y(612),0,w+.06,n-.02,1.1,'headboard',.006)
+        box(w,Y(612),1.1,w+.064,n-.02,1.125,'bronze',.002)
+        LIGHTS.append(('strip',w+1.05,y0+.1,.085,1.6,.05,5,(1,.66,.36),(0,0,0)));LIGHTS.append(('strip',w+1.85,(y0+y1)/2,.085,1.2,.05,4,(1,.66,.36),(0,0,pi/2)))
+        for y in(Y(268),Y(543)):
+            box(w+.06,y-.19,.12,w+.44,y+.19,.5,'cream',.03,4);prism(rr(w+.065,y-.18,w+.435,y+.18,.02),.5,.508,'blackgloss',.002);COL.append((w,y-.2,w+.45,y+.2,'loose'))
+        y=Y(268);lathe([(0,0),(.05,0),(.05,.015),(.01,.03),(.01,.08),(0,.08)],(w+.24,y,.508),'gold',22);lathe([(.02,0),(.075,.05),(.085,.1),(.06,.16),(.0,.18)],(w+.24,y,.575),'smoke',24);lathe([(0,0),(.03,.03),(.0,.07)],(w+.24,y,.62),'lampshade',14);LIGHTS.append(('point',w+.24,y,.66,.04,0,3,(1,.68,.38),0))
     curtain(w+.09,X(822),n-.15,.01,2.61,'curtain',.045);curtain(X(985),e-.02,n-.15,.01,2.61,'curtain',.045);curtain(X(815),X(992),n-.07,.01,2.61,'sheer',.022,.08);COL.append((w,n-.2,e,n,'loose'))
     x0,x1=w,X(908);a,b=Y(681),Y(616);box(x0,a,0,x1,b-.02,2.85,'fluted',.003);COL.append((x0,a,x1,b,'loose'));box(x0,a,2.505,x1,b,2.515,'cap',0)
-    for i in range(3):u=x0+(x1-x0)*i/3;box(u+.002,b-.02,.06,u+(x1-x0)/3-.002,b,2.84,'cream',.002);box(u+(.36 if i==0 else .03),b,1.0,u+(.372 if i==0 else .042),b+.018,1.35,'bronze',.003)
+    for i in range(3):u=x0+(x1-x0)*i/3;box(u+.002,b-.02,.06,u+(x1-x0)/3-.002,b,2.84,'cream',.002);box(u+(.36 if i==0 else .03),b,1.0,u+(.372 if i==0 else .042),b+.018,1.35,'gold' if DES=='c' else 'bronze',.003)
 def baths():
     s=Y(1181);x=X(1080);prism(rr(x+.54,s+.05,x+.77,s+.2,.01),.86,.868,'gold',.002);tube([(x+.55,s+.1,.905),(x+.76,s+.1,.905)],.036,'towel',14);lowplant(x+.1,s+.13,.86,.9)
     prism(rr(X(1247)-.17,s+.25,X(1247)+.17,s+.5,.03),.447,.49,'towel',.018,3)

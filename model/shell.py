@@ -1,3 +1,4 @@
+import os
 from lib import *
 H=3.0;DH=2.15;CUT=2.515
 W=[(278,200,301,1525),(541,200,561,220),(719,200,743,701),(1057,200,1080,1200),(743,200,1057,220),(1080,200,1421,220),(1421,200,1443,1200),
@@ -26,7 +27,7 @@ def wallmat(room,axis,sgn):
     if r in('bath1','bath2'): 
         dark=(axis==1 and sgn>0) if r=='bath1' else (axis==0 and sgn<0)
         return 'bathdark' if dark else 'bathlight'
-    return {'main':'paint','bed2':'wallbed2','master':'paintm'}.get(r,'ext')
+    return {'main':'paint','bed2':'clad' if os.environ.get('DES')=='c' else 'wallbed2','master':'paintm'}.get(r,'ext')
 def greedy(F):
     out=[];F=dict(F)
     while F:
