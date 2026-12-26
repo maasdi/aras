@@ -31,7 +31,7 @@ const ROOMS = [
 ];
 const DESIGNS = {
   a: { name: 'Show Unit', dir: '', empty: '', living: 'Sofa, TV wall and balcony doors', dining: 'Table for six by the light wall', kitchen: 'Island, hob and garden window', entry: 'Main door, with free wall beside it' },
-  c: { name: 'Walnut Café', dir: 'c/', empty: 'c/', living: 'Olive corner sofa and walnut table', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools', entry: 'Shoe cabinet and big mirror' },
+  c: { name: 'Walnut Café', dir: 'c/', empty: 'c/', film: 'c/film.webp', views: { living: { pos: [654, 856], look: [352, 575, 1.25] } }, living: 'Olive corner sofa and movie wall', dining: 'Dark round table and plant shelves', kitchen: 'Marble bar with two stools', entry: 'Shoe cabinet and big mirror' },
 };
 const PROBES = {
   main: { at: [600, 800, 1.35], box: [301, 323, 839, 1408, 2.85] },
@@ -42,7 +42,7 @@ const PROBES = {
   bath2: { at: [940, 1000, 1.4], box: [862, 863, 1057, 1181, 2.5] },
 };
 
-const state = { design: 'a', mode: 'over', hour: 19.25, lamps: true, furn: true, tape: false };
+const state = { design: 'a', mode: 'over', hour: 19.25, lamps: true, furn: true, movie: true, tape: false };
 const U = {
   uDay: { value: new THREE.Color(1, 1, 1) }, uLamp: { value: 1 },
   lmDayFixed: { value: null }, lmLampFixed: { value: null }, lmDayWet: { value: null }, lmLampWet: { value: null }, lmDayLoose: { value: null }, lmLampLoose: { value: null },
@@ -248,6 +248,7 @@ async function fetchDesign(id, count = true) {
   const d = DESIGNS[id], g = n => grab(d.dir + n, count);
   const [home, sj] = await Promise.all([g('home.glb').then(b => b.arrayBuffer()), g('scene.json').then(b => b.text()), fetchMaps(d, count)]);
   const { mats, col } = JSON.parse(sj);
+  if (d.film) { d.reel = await image(d.film, { repeat: true, count }); d.reel.repeat.set(1, -1); d.reel.offset.set(0, 1); }
   Object.assign(d, { mats, col, gltf: await unpack(home) });
 }
 async function fetchMaps(d, count = true) {
@@ -354,6 +355,7 @@ function applyLight() {
   const bright = Math.min(1, t.sky * (1 - t.mix * .45));
   for (const m of lit) { if (m.userData.paper) m.emissiveIntensity = on * (.10 + .22 * t.mix); if (m.userData.glow) m.color.copy(m.userData.glow).multiplyScalar(on ? 1 : .04); if (m.userData.sky) { m.emissiveIntensity = m.userData.sky * bright; m.emissive.copy(m.userData.tone ||= m.emissive.clone()).lerp(new THREE.Color('#ff9a80'), t.mix * .55); } }
   for (const m of parts.cap) m.material.color.set('#e0bf9c').multiplyScalar(t.cap * (on || t.mix < .5 ? 1 : .6));
+  film.material.opacity = .5 + .46 * t.mix;
   shell.material.color.set('#c9b39a').multiplyScalar(t.cap * .72);
   sky.material.uniforms.mixer.value = t.mix; sky.material.uniforms.gain.value = t.sky;
   ground.material.uniforms.base.value.setRGB(...t.ground); ground.material.uniforms.warm.value = on * (.25 + t.mix * .75);
@@ -365,7 +367,19 @@ function dress(out = outside()) {
   for (const m of parts.cap) m.visible = out && (state.furn || !m.userData.movable);
   renderer.clippingPlanes = out ? [cutPlane] : [];
 }
-function furnish() { for (const m of parts.loose) m.visible = state.furn; dress(); }
+function furnish() { for (const m of parts.loose) m.visible = state.furn; dress(); playMovie(); }
+const movie = new THREE.Group(), beam = new THREE.MeshBasicMaterial({ color: '#f4f8ff', toneMapped: false });
+const film = new THREE.Mesh(new THREE.PlaneGeometry(2.214, 1.245), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+{
+  const wall = at(301, 0).x + .092, lens = new THREE.Mesh(new THREE.CircleGeometry(.024, 24), beam);
+  film.rotation.y = Math.PI / 2; film.position.set(wall + .004, 1.5225, -7.5);
+  lens.rotation.y = -Math.PI / 2; lens.position.set(at(719, 0).x - .355, 1.732, -7.44); movie.add(film, lens); movie.visible = false; scene.add(movie);
+}
+function playMovie() {
+  const d = DESIGNS[state.design], ready = !!d.reel && state.furn;
+  if (d.reel && film.material.map !== d.reel) { film.material.map = d.reel; film.material.needsUpdate = true; }
+  movie.visible = ready && state.movie; $('movie').hidden = !ready; $('movie').setAttribute('aria-pressed', state.movie);
+}
 const pmrem = new THREE.PMREMGenerator(renderer);
 const cubeRT = new THREE.WebGLCubeRenderTarget(low ? 128 : 256, { type: THREE.HalfFloatType, generateMipmaps: false });
 const cube = new THREE.CubeCamera(.05, 600, cubeRT), envRT = {};
@@ -563,9 +577,10 @@ $('furn').onclick = async () => {
 };
 let busy = false;
 const designButtons = Object.keys(DESIGNS).map(k => $('d-' + k));
+const VIEWS = Object.fromEntries(ROOMS.map(r => [r.id, { pos: r.pos, look: r.look }]));
 function markDesign(id) {
   designButtons.forEach(b => b.setAttribute('aria-current', b.id === 'd-' + id));
-  const d = DESIGNS[id]; for (const r of ROOMS) if (d[r.id]) r.note = d[r.id];
+  const d = DESIGNS[id]; for (const r of ROOMS) { if (d[r.id]) r.note = d[r.id]; Object.assign(r, VIEWS[r.id], d.views?.[r.id]); }
   if (state.mode === 'card' && visited) nameCard(visited.r);
 }
 async function chooseDesign(id) {
@@ -586,6 +601,7 @@ $('about').onclick = () => about($('info').hidden); $('close').onclick = () => a
 $('help').textContent = (touch ? 'Tap a room, or pick one under Rooms, then drag to look around. While walking, tap the floor to go there or use the round pad. Pinch to zoom the plan.' : 'Click a room, or pick one under Rooms, then drag to look around. While walking, click the floor to go there, or use the W A S D and arrow keys. Scroll to zoom the plan.');
 const measure = on => { state.tape = on; openPanel(null); clearTape(); wake(); };
 $('tape').onclick = () => measure(true); $('tapeend').onclick = () => measure(false);
+$('movie').onclick = () => { state.movie = !state.movie; playMovie(); wake(); };
 $('mapbtn').onclick = () => { const on = $('map').hidden; $('map').hidden = !on; $('mapbtn').setAttribute('aria-pressed', on); };
 function makeMap() {
   $('map').innerHTML = `<svg viewBox="-.1 -.1 9.2 10.5" role="img" aria-label="Floor plan with your position">` + ROOMS.map(r => { const [a, b, c, d] = r.box, p = at(a, b), q = at(c, d); return `<rect data-r="${r.id}" x="${p.x}" y="${10.3 + p.z}" width="${q.x - p.x}" height="${q.z - p.z}" fill="#5a4638"/>`; }).join('')
