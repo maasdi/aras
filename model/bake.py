@@ -5,15 +5,17 @@ tgt,mode,res,spp=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4])
 pull=home.LIGHTS
 class _N:pass
 # rebuild only the light list, then load the packed scene
-home.fixed();nfix=len(home.LIGHTS);home.loose();LS=list(home.LIGHTS)
-if tgt=='empty':LS=LS[:nfix]
+home.fixed();nfix=len(home.LIGHTS);inkit=home.kitchen_faces();home.loose();LS=list(home.LIGHTS)
+if tgt=='empty':LS=[l for i,l in enumerate(LS[:nfix]) if i not in home.KITCHEN['lights']]
 OBJS.clear();bpy.ops.wm.open_mainfile(filepath='/tmp/claude-0/s/435436836531/scratchpad/home.blend')
 home.LIGHTS[:]=LS;A,D=light.setup()
 for o in (D if mode=='L' else A):o.hide_render=True
 light.world((0,0,0) if mode=='L' else (.55,.65,.78))
 ob=bpy.data.objects
 for n in('fixed_nolm','loose_nolm'):ob[n].hide_render=True
-if tgt=='empty':ob['loose_lm'].hide_render=True
+if tgt=='empty':
+    ob['loose_lm'].hide_render=True;me=ob['fixed_lm'].data;bm=bmesh.new();bm.from_mesh(me);q=[f for f in bm.faces if inkit(me.materials[f.material_index].name.split('|')[0],f)]
+    print('BAKE without',len(q),'kitchen faces of',len(bm.faces));bmesh.ops.delete(bm,geom=q,context='FACES');bm.to_mesh(me);bm.free()
 o=ob['loose_lm' if tgt=='loose' else 'fixed_lm'];bpy.ops.object.select_all(action='DESELECT');o.select_set(True);bpy.context.view_layer.objects.active=o
 im=bpy.data.images.new('lm',res,res,float_buffer=True,alpha=False);im.colorspace_settings.name='Non-Color'
 for m in o.data.materials:

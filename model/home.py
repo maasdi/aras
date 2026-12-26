@@ -190,6 +190,7 @@ def outdoor_units():
 def lowplant(x,y,z,s=1):
     lathe([(0,0),(.045*s,0),(.055*s,.09*s),(.05*s,.09*s),(.045*s,.075*s),(0,.075*s)],(x,y,z),'white',22);foliage((x,y,z+.1*s),.09*s,46,.07*s,'leaf')
 
+KITCHEN={}
 def fixed():
     setgroup('fixed');build()
     # living and dining raised ceiling slab with light slots on west and north edges
@@ -250,6 +251,7 @@ def fixed():
     outdoor_units()
     COL.append((X(561)-.02,Y(304),X(719),Y(220),'fixed'))
     # kitchen
+    marks=len(OBJS),len(COL),len(LIGHTS)
     if NEW:REMAP.update(creamgloss='wcab',chrome='black',oaklight='wcab')
     k0,k1,kf,kb=X(605),X(896),Y(1405),Y(1499);kx=X(845);ke=X(935)
     box(k0,kb,.09,X(935),kf-.02,.86,'creamgloss',.002,1);box(kx+.02,Y(1405)-.02,.09,ke,Y(1203),.86,'creamgloss',.002,1)
@@ -316,6 +318,7 @@ def fixed():
     for i in range(5):
         z=2.32-.005-i*.045;box(X(935)-.05-.008*i,Y(1392),z-.09,X(935)-.02,Y(1222),z,'linen',.018,3)
     box(X(935)-.045,Y(1392),2.3,X(935)-.01,Y(1222),2.48,'linen',.006)
+    KITCHEN.update(objs=OBJS[marks[0]:],lights=range(marks[2],len(LIGHTS)));COL[marks[1]:]=[(*c[:4],'loose') for c in COL[marks[1]:]]
     # bathrooms
     s=Y(1181)
     x0,x1=X(1080),X(1184);box(x0,s,.78,x1,s+.5,.86,'granite',.004);box(x0,s,.52,x1,s+.47,.56,'oaklight',.004);box(x0,s,.56,x0+.03,s+.47,.78,'oaklight',.003);box(x0+.25,s,.58,x1-.05,s+.4,.78,'oaklight',.003)
@@ -766,3 +769,11 @@ def baths():
     s=Y(1181);x=X(1080);prism(rr(x+.54,s+.05,x+.77,s+.2,.01),.86,.868,'gold',.002);tube([(x+.55,s+.1,.905),(x+.76,s+.1,.905)],.036,'towel',14);lowplant(x+.1,s+.13,.86,.9)
     prism(rr(X(1247)-.17,s+.25,X(1247)+.17,s+.5,.03),.447,.49,'towel',.018,3);box(X(1110),Y(1068),0,X(1190),Y(975),.02,'towel',.01,3)
     bath2_props()
+def kitchen_faces():
+    q=set()
+    for o in KITCHEN['objs']:
+        for p in o.data.polygons:c=p.center;q.add((o.name.split('.')[0],round(p.area*1e5),*(round(v*2000) for v in c)))
+    def hit(name,f):
+        c=f.calc_center_median();a=round(f.calc_area()*1e5);k=[round(v*2000) for v in c]
+        return any((name,a+e,k[0]+i,k[1]+j,k[2]+l) in q for e in(0,-1,1) for i in(0,-1,1) for j in(0,-1,1) for l in(0,-1,1))
+    return hit
