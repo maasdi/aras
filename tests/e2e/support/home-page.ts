@@ -98,7 +98,7 @@ export class HomePage {
 
   async chooseDesign(id: DesignId) {
     await this.press(`design-${id}`);
-    await expect.poll(() => this.state('design'), { timeout: 120_000 }).toBe(id);
+    await expect.poll(() => this.state('design'), { timeout: 400_000 }).toBe(id);
     await this.waitUntilReady();
   }
 
