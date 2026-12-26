@@ -771,10 +771,11 @@ def master():
     tube([(x0+.05,y0+.3,1.78),(x1-.035,y0+.3,1.78)],.012,'steel')
     for i,m in enumerate(('greyfab','taupe','linen','black','taupel')):u=x0+.95+i*.075;box(u,y0+.1,1.0+.05*(i%2),u+.035,y0+.5,1.74,m,.015,3)
     # reading corner
-    c=(X(1137),Y(300));cyl(*c,.03,.10,.24,'black',32);prism(rr(c[0]-.3,c[1]-.3,c[0]+.3,c[1]+.3,.299,14),.10,.42,'armchair',.04,4,smooth=70)
-    sweep([(c[0]+.265*math.cos(t),c[1]+.265*math.sin(t)) for t in[-.2+3.6*i/22 for i in range(23)]],lambda t:ov(.09*min(1,.6+min(t,1-t)*8),.3,.68,.044*min(1,.6+min(t,1-t)*8),5),'armchair',smooth=80)
-    COL.append((c[0]-.3,c[1]-.3,c[0]+.3,c[1]+.3,'loose'))
-    t=(X(1206),Y(318));cyl(*t,0,.02,.13,'black',28);cyl(*t,.02,.48,.018,'black',14);lathe([(0,0),(.2,0),(.205,.01),(.2,.02),(0,.02)],(*t,.48),'marble',36);prism(rr(t[0]-.07,t[1]-.05,t[0]+.07,t[1]+.05,.003),.50,.52,'book',.002);COL.append((t[0]-.18,t[1]-.18,t[0]+.18,t[1]+.18,'loose'))
+    if DES!='c':
+        c=(X(1137),Y(300));cyl(*c,.03,.10,.24,'black',32);prism(rr(c[0]-.3,c[1]-.3,c[0]+.3,c[1]+.3,.299,14),.10,.42,'armchair',.04,4,smooth=70)
+        sweep([(c[0]+.265*math.cos(t),c[1]+.265*math.sin(t)) for t in[-.2+3.6*i/22 for i in range(23)]],lambda t:ov(.09*min(1,.6+min(t,1-t)*8),.3,.68,.044*min(1,.6+min(t,1-t)*8),5),'armchair',smooth=80)
+        COL.append((c[0]-.3,c[1]-.3,c[0]+.3,c[1]+.3,'loose'))
+        t=(X(1206),Y(318));cyl(*t,0,.02,.13,'black',28);cyl(*t,.02,.48,.018,'black',14);lathe([(0,0),(.2,0),(.205,.01),(.2,.02),(0,.02)],(*t,.48),'marble',36);prism(rr(t[0]-.07,t[1]-.05,t[0]+.07,t[1]+.05,.003),.50,.52,'book',.002);COL.append((t[0]-.18,t[1]-.18,t[0]+.18,t[1]+.18,'loose'))
     curtain(w+.02,X(1130),n-.15,.01,2.99,'curtain',.045);curtain(X(1376),e-.02,n-.15,.01,2.99,'curtain',.045);curtain(X(1120),X(1150),n-.07,.01,2.99,'sheer',.02,.07);curtain(X(1352),X(1385),n-.07,.01,2.99,'sheer',.02,.07)
     COL.append((w,n-.2,e,n,'loose'))
 def bed2():
