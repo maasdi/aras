@@ -439,10 +439,10 @@ def projector_shelf(xs):
     for i,(t,h,m) in enumerate(((.026,.21,'umber'),(.032,.19,'book'),(.022,.22,'olive'),(.03,.20,'canvas'),(.026,.18,'darkwood'),(.03,.215,'book'))):box(xs-.24,y,z,xs-.10,y+t,z+h,m,.002);y+=t+.002
     keep=random.getstate();trail(xs-.16,yc-.72,z,1.2);random.setstate(keep)
 def entry_unit(xf):
-    y0,y1=1.62,3.14;d=xf+.34;h=.82;m='smokedoak';box(xf+.02,y0+.05,0,d-.05,y1-.05,.10,'black',.002);box(xf,y0,.10,d-.018,y1,h-.022,m,.004);w=(y1-y0-.02)/4
+    y0,y1=1.84,3.36;d=xf+.34;h=.82;m='smokedoak';box(xf+.02,y0+.05,0,d-.05,y1-.05,.10,'black',.002);box(xf,y0,.10,d-.018,y1,h-.022,m,.004);w=(y1-y0-.02)/4
     for i in range(4):box(d-.017,y0+.01+i*w+.002,.112,d,y0+.01+(i+1)*w-.002,h-.026,m,.0015,1)
     box(xf,y0,h-.022,d+.002,y1,h,m,.002);COL.append((xf-.1,y0,d,y1,'loose'))
-    a,b,z0,z1=1.86,2.96,1.00,2.02;p=rr(a,z0,b,z1,.15,12);q=rr(a-.014,z0-.014,b+.014,z1+.014,.164,12)
+    a,b,z0,z1=2.08,3.18,1.00,2.02;p=rr(a,z0,b,z1,.15,12);q=rr(a-.014,z0-.014,b+.014,z1+.014,.164,12)
     wallpiece(q,xf,1,0,.026,'black',.003);wallpiece(p,xf,1,.026,.030,'mirror',0,smooth=0)
     x=xf+.17;L=y0+.22
     lathe([(0,0),(.075,0),(.075,.012),(.01,.018),(.01,.30),(0,.30)],(x,L,h),'gold',28);lathe([(0,.43),(.05,.425),(.10,.39),(.13,.33),(.135,.29),(.127,.29),(.095,.375),(0,.41)],(x,L,h),'cream',36);lathe([(0,.30),(.025,.31),(.03,.345),(0,.37)],(x,L,h),'lampshade',16);LIGHTS.append(('point',x,L,h+.285,.04,0,7,(1,.74,.46),0))
