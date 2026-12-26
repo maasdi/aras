@@ -42,7 +42,7 @@ const PROBES = {
   bath2: { at: [940, 1000, 1.4], box: [862, 863, 1057, 1181, 2.5] },
 };
 
-const state = { design: 'a', mode: 'over', hour: 19.25, lamps: true, furn: true };
+const state = { design: 'a', mode: 'over', hour: 19.25, lamps: true, furn: true, tape: false };
 const U = {
   uDay: { value: new THREE.Color(1, 1, 1) }, uLamp: { value: 1 },
   lmDayFixed: { value: null }, lmLampFixed: { value: null }, lmDayWet: { value: null }, lmLampWet: { value: null }, lmDayLoose: { value: null }, lmLampLoose: { value: null },
@@ -445,7 +445,7 @@ function applyShift() { if (outside() || fly) camera.setViewOffset(view.w, view.
 function setFov() { const a = view.w / view.h; camera.aspect = a; camera.fov = outside() ? 42 : a < .8 ? 76 : a < 1.2 ? 72 : 60; camera.updateProjectionMatrix(); applyShift(); }
 function setMode(m) {
   state.mode = m; document.body.classList.remove('over', 'plan', 'card', 'walking'); document.body.classList.add(m === 'walk' ? 'walking' : m);
-  $('over').setAttribute('aria-pressed', m === 'over'); $('plan').setAttribute('aria-pressed', m === 'plan'); $('walk').textContent = m === 'walk' ? 'Leave walk' : 'Walk inside'; $('mapbtn').hidden = m !== 'walk';
+  $('over').setAttribute('aria-pressed', m === 'over'); $('plan').setAttribute('aria-pressed', m === 'plan'); $('walk').textContent = m === 'walk' ? 'Leave walk' : 'Walk inside'; $('tape').hidden = m === 'card'; $('mapbtn').hidden = m !== 'walk';
   $('card').hidden = m !== 'card'; openPanel(null); layout();
 }
 function layout() {
@@ -457,7 +457,7 @@ function layout() {
 function sizeUp() { renderer.setPixelRatio(ratio); renderer.setSize(view.w, view.h, false); const w = view.w * ratio, h = view.h * ratio; floorMirror.resize(w, h); for (const k in mirrors) mirrors[k].resize(w, h); setFov(); wake(); }
 function toOut(mode) {
   if (state.mode === mode && !fly) return;
-  const inside = !outside(), from = visited?.r; path = []; endLook = null; setMode(mode); dress();
+  const inside = !outside(), from = visited?.r; path = []; endLook = null; clearTape(); setMode(mode); dress();
   if (inside && from) { const c = from.box, p = at((c[0] + c[2]) / 2, (c[1] + c[3]) / 2, 6); camera.position.copy(p); camera.lookAt(p.x, 0, p.z - .01); }
   const p = outPose(mode), tgt = TARGET[mode], q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(p, tgt, new THREE.Vector3(0, 1, 0)));
   orbit.enabled = false;
@@ -469,14 +469,14 @@ function openCard(r) {
   if (state.mode === 'card') { place(r); nameCard(r); step(.001); wake(); return; }
   if (fly) { const f = fly; fly = null; camera.position.copy(f.p1); camera.quaternion.copy(f.q1); f.done(); }
   opener = document.activeElement; draw(); const b = $('blur'); b.width = Math.min(900, canvas.width); b.height = Math.round(b.width * canvas.height / canvas.width); b.getContext('2d').drawImage(canvas, 0, 0, b.width, b.height);
-  cardFrom = outside() ? state.mode : 'plan'; orbit.enabled = false; canvas.style.opacity = 0; place(r); nameCard(r); setMode('card'); dress(); step(.001); draw();
+  cardFrom = outside() ? state.mode : 'plan'; orbit.enabled = false; clearTape(); canvas.style.opacity = 0; place(r); nameCard(r); setMode('card'); dress(); step(.001); draw();
   requestAnimationFrame(() => requestAnimationFrame(() => { canvas.style.opacity = ''; })); $('shut').focus({ preventScroll: true }); wake();
 }
 let cardFrom = 'plan';
 function nameCard(r) { $('cardname').textContent = r.name; $('cardnote').textContent = r.note; $('cardno').textContent = 'Room ' + (ROOMS.indexOf(r) + 1) + ' of ' + ROOMS.length; }
 function closeCard() { const m = cardFrom; setMode(m); dress(); camera.position.copy(outPose(m)); orbit.target.copy(TARGET[m]); orbit.enabled = true; camera.lookAt(TARGET[m]); orbit.update(); opener?.focus?.({ preventScroll: true }); wake(); }
 function enterWalk(r) {
-  orbit.enabled = false; fly = null; if (r) place(r); setMode('walk'); dress(); canvas.focus({ preventScroll: true }); wake();
+  orbit.enabled = false; fly = null; clearTape(); if (r) place(r); setMode('walk'); dress(); canvas.focus({ preventScroll: true }); wake();
 }
 function goTo(pos, look) {
   const dest = centre(nearest(pos)); path = route(me, dest); endLook = look ? angles(dest, look) : null;
@@ -501,6 +501,7 @@ canvas.addEventListener('pointermove', e => {
 const up = e => {
   if (!ptr.delete(e.pointerId) || e.type === 'pointercancel' || moved > 8 || multi || fly) return;
   const h = pick(e.clientX, e.clientY); if (!h) return;
+  if (state.tape && state.mode !== 'card') return tapeAt(h.point);
   if (state.mode === 'walk') return goTo(h.point.clone().setY(EYE), null);
   if (outside()) { const r = roomAt(h.point); if (r) openCard(r); }
 };
@@ -518,7 +519,18 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
   if (touch) document.body.classList.add('touch');
 }
 
+const tape = { a: null, objs: new THREE.Group() }; scene.add(tape.objs);
+const tapeMat = new THREE.MeshBasicMaterial({ color: '#e0662a', depthTest: false, transparent: true, toneMapped: false });
 const say = t => { $('notice').hidden = !t; $('notice').textContent = t || ''; };
+function clearTape() { tape.a = null; for (const o of [...tape.objs.children]) { o.geometry.dispose(); tape.objs.remove(o); } $('tapeend').hidden = !state.tape || state.mode === 'card'; document.body.classList.toggle('measuring', !$('tapeend').hidden); say(state.tape && state.mode !== 'card' ? 'Tap the first point' : ''); }
+function dot(p) { const d = new THREE.Mesh(new THREE.SphereGeometry(outside() ? .06 : .018, 16, 12), tapeMat); d.position.copy(p); d.renderOrder = 9; tape.objs.add(d); }
+function tapeAt(p) {
+  if (!tape.a) { clearTape(); tape.a = p.clone(); dot(p); say('Now tap the second point'); } else {
+    const a = tape.a, L = a.distanceTo(p); dot(p); const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, L, 8), tapeMat), r = outside() ? .02 : .007; c.scale.set(r, 1, r);
+    c.position.copy(a).lerp(p, .5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.clone().sub(a).normalize()); c.renderOrder = 9; tape.objs.add(c); tape.a = null;
+    const inch = Math.round(L / .0254); say(`About ${L.toFixed(2)} m (${Math.floor(inch / 12)} ft ${inch % 12} in)`);
+  } wake();
+}
 
 /* ---------- buttons, dots, map ---------- */
 const num = r => String(ROOMS.indexOf(r) + 1).padStart(2, '0');
@@ -540,7 +552,7 @@ const relight = () => { applyLight(); clearTimeout(probeTimer); probeTimer = set
 const clockText = h => { const m = Math.round(h * 60 / 5) * 5, H = Math.floor(m / 60); return `${H % 12 || 12}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
 $('sun').oninput = e => { state.hour = +e.target.value; $('clock').textContent = clockText(state.hour); e.target.setAttribute('aria-valuetext', clockText(state.hour)); relight(); };
 $('lamps').onclick = () => { state.lamps = !state.lamps; $('lamps').setAttribute('aria-pressed', state.lamps); relight(); };
-const settled = () => { makeGrid(); furnish(); if (!free(me.x, me.z)) me.copy(centre(nearest(me))); path = []; say(''); relight(); };
+const settled = () => { makeGrid(); furnish(); if (!free(me.x, me.z)) me.copy(centre(nearest(me))); path = []; clearTape(); relight(); };
 $('furn').onclick = async () => {
   if (busy) return; busy = true; const d = DESIGNS[state.design];
   try {
@@ -572,6 +584,8 @@ for (const k in DESIGNS) $('d-' + k).onclick = () => { openPanel(null); chooseDe
 function about(on) { $('info').hidden = !on; openPanel(null); (on ? $('close') : $('morebtn')).focus(); }
 $('about').onclick = () => about($('info').hidden); $('close').onclick = () => about(false);
 $('help').textContent = (touch ? 'Tap a room, or pick one under Rooms, then drag to look around. While walking, tap the floor to go there or use the round pad. Pinch to zoom the plan.' : 'Click a room, or pick one under Rooms, then drag to look around. While walking, click the floor to go there, or use the W A S D and arrow keys. Scroll to zoom the plan.');
+const measure = on => { state.tape = on; openPanel(null); clearTape(); wake(); };
+$('tape').onclick = () => measure(true); $('tapeend').onclick = () => measure(false);
 $('mapbtn').onclick = () => { const on = $('map').hidden; $('map').hidden = !on; $('mapbtn').setAttribute('aria-pressed', on); };
 function makeMap() {
   $('map').innerHTML = `<svg viewBox="-.1 -.1 9.2 10.5" role="img" aria-label="Floor plan with your position">` + ROOMS.map(r => { const [a, b, c, d] = r.box, p = at(a, b), q = at(c, d); return `<rect data-r="${r.id}" x="${p.x}" y="${10.3 + p.z}" width="${q.x - p.x}" height="${q.z - p.z}" fill="#5a4638"/>`; }).join('')

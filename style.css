@@ -81,6 +81,7 @@ footer>*{pointer-events:auto}
 .switch::after{content:"";width:36px;height:20px;border-radius:10px;background:radial-gradient(circle at 10px 10px,var(--soft) 6.5px,transparent 7.5px) rgba(247,240,230,.16)}
 .switch[aria-pressed=true]::after{background:radial-gradient(circle at 26px 10px,#241a16 6.5px,transparent 7.5px) var(--glow)}
 #note{position:fixed;left:16px;right:16px;top:calc(76px + env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:none;z-index:4}
+#tapeend{pointer-events:auto}.measuring #intro{visibility:hidden}
 #notice{padding:10px 18px;border-radius:22px;background:var(--cream);color:#241a16;text-align:center}
 @media(max-width:700px){header{padding-inline:14px}#dock button{flex-direction:column;gap:4px;height:54px;font-size:13px}#dock svg{width:21px}#dock,.panel{width:min(420px,100%)}#card{bottom:calc(98px + env(safe-area-inset-bottom,0px))}#intro{bottom:calc(98px + env(safe-area-inset-bottom,0px))}#stick{bottom:calc(112px + env(safe-area-inset-bottom,0px))}#cap{flex-wrap:wrap}#cap .cta{width:100%}#map{left:14px}}
 @media(max-height:520px){#compass span,#cardno,#cardnote{display:none}#stick{bottom:84px}}
