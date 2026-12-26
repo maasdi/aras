@@ -266,15 +266,15 @@ function buildDesign(d) {
   const inWet = c => { const a = at(850, 1190, 0), b = at(1068, 853, 0), x = (c[0] + c[2]) / 2, y = -(c[1] + c[3]) / 2; return x > a.x && x < b.x && y < a.z && y > b.z; };
   d.col = [...d.col.filter(c => !inWet(c)), ...wet.col];
   for (const o of meshes) {
-    const [name, room, part] = o.material.name.split('|'); if (room === 'bath2' && !part) continue;
+    const [name, room, tag] = o.material.name.split('|'), kitchen = tag === 'kit', part = kitchen ? undefined : tag; if (room === 'bath2' && !part) continue;
     let g = o; while (!part && !/^(fixed|loose)_/.test(g.name)) g = g.parent;
     const group = part || (g.name.startsWith('loose') ? 'loose' : 'fixed'), defs = part ? wet.mats : d.mats;
     const mesh = new THREE.Mesh(o.geometry, madeMaterials[[name, room, part ? 'wet' : group]] ||= makeMaterial(name, room, part ? 'wet' : group, defs, means));
     mesh.applyMatrix4(o.matrixWorld); mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = false;
-    mesh.userData = { name, room, group }; p.all.push(mesh);
+    mesh.userData = { name, room, group, movable: kitchen || group === 'loose' }; p.all.push(mesh);
     if (name === 'sheer') mesh.renderOrder = 1; if (defs[name].kind === 'glass') mesh.renderOrder = 2;
     if (name === 'ceil') p.ceil.push(mesh); if (name === 'cap') p.cap.push(mesh); if (name === 'down') p.down.push(mesh);
-    if (group === 'loose') p.loose.push(mesh); if (name === 'tile') p.tileFloor.push(mesh); if (name === 'mirror' && mirrors[room]) p.mirror[room] = mesh;
+    if (mesh.userData.movable) p.loose.push(mesh); if (name === 'tile') p.tileFloor.push(mesh); if (name === 'mirror' && mirrors[room]) p.mirror[room] = mesh;
     if (!['glass', 'cap'].includes(defs[name].kind)) d.pickable.push(mesh);
   }
   delete d.gltf;
@@ -362,7 +362,7 @@ function applyLight() {
 function dress(out = outside()) {
   sky.visible = !out; ground.visible = shell.visible = out;
   for (const m of [...parts.ceil, ...parts.down]) m.visible = !out;
-  for (const m of parts.cap) m.visible = out && (state.furn || m.userData.group === 'fixed');
+  for (const m of parts.cap) m.visible = out && (state.furn || !m.userData.movable);
   renderer.clippingPlanes = out ? [cutPlane] : [];
 }
 function furnish() { for (const m of parts.loose) m.visible = state.furn; dress(); }
@@ -388,7 +388,7 @@ function makeGrid() {
   grid = new Uint8Array(GW * GH);
   const boxes = COL.filter(c => state.furn || c[4] !== 'loose');
   for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-    const x = (i + .5) * CELL, y = (j + .5) * CELL; let ok = x > .2 && x < 8.75 && y > .9 && y < 10.05;
+    const x = (i + .5) * CELL, y = (j + .5) * CELL; let ok = x > .2 && x < 8.75 && y > (x > 1.8 ? .2 : .9) && y < 10.05;
     if (ok) for (const b of boxes) { const dx = Math.max(b[0] - x, 0, x - b[2]), dy = Math.max(b[1] - y, 0, y - b[3]); if (dx * dx + dy * dy < BODY * BODY) { ok = false; break; } }
     grid[j * GW + i] = ok ? 1 : 0;
   }
