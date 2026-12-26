@@ -42,8 +42,7 @@ class HomeScene:
     material_swaps: dict = field(default_factory=dict)
 
     def start(self, design):
-        for item in list(bpy.data.objects):
-            bpy.data.objects.remove(item)
+        bpy.ops.wm.read_factory_settings(use_empty=True)
         self.__init__(design=design)
         random.seed(SEED)
 
