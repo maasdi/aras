@@ -5,7 +5,7 @@ for m in 'DL':
 for d in 'c':
     os.makedirs(d,exist_ok=True);src=f'../d{d}/site/'
     copy(src+'home.glb',d+'/home.glb');open(d+'/scene.json','w').write(open(src+'scene.json').read())
-    for f in glob.glob(src+'lm_*.webp'):open(d+'/'+os.path.basename(f),'wb').write(open(f,'rb').read())
+    for f in glob.glob(src+'*.webp'):open(d+'/'+os.path.basename(f),'wb').write(open(f,'rb').read())
 os.makedirs('wet',exist_ok=True);src='../wet/site/';copy(src+'home.glb','wet/home.glb');open('wet/scene.json','w').write(open('../wet/scene.json').read())
 for f in glob.glob(src+'lm_*.webp'):open('wet/'+os.path.basename(f),'wb').write(open(f,'rb').read())
 L=['home.glb','scene.json','facade.json','tex/mean.json']+sorted(glob.glob('lm_*.webp'))+sorted(glob.glob('pano_*.webp'))+sorted(glob.glob('tex/*.webp'))+sorted(glob.glob('c/*'))+sorted(glob.glob('wet/*'))
