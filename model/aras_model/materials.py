@@ -97,6 +97,7 @@ MATERIALS = {
     "gold": Material((196, 156, 92), 0.25, metal=1),
     "kick": Material((104, 84, 66), 0.5),
     "mirror": Material((235, 238, 238), 0.02, metal=1, kind="mirror"),
+    "tallmirror": Material((235, 238, 238), 0.02, metal=1, kind="mirror"),
     "glass": Material((235, 245, 242), 0.03, kind="glass", opacity=0.1),
     "glassware": Material((245, 248, 250), 0.03, kind="glass", opacity=0.18),
     "smoke": Material((70, 52, 38), 0.05, kind="glass", opacity=0.45),

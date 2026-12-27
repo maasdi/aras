@@ -4,7 +4,12 @@ import { planToWorld } from '../config/plan.ts';
 import { isGraphicsCardWeak } from '../loading/textures.ts';
 import { useLightmaps } from '../rendering/lightmaps.ts';
 import { type HomeMaterial, getMaterial } from '../rendering/materials.ts';
-import { type MirrorRoom, isMirrorRoom, mirrorReflections } from '../rendering/reflections.ts';
+import {
+  type MirrorId,
+  isMirrorId,
+  mirrorIdFor,
+  mirrorReflections,
+} from '../rendering/reflections.ts';
 import { scene } from '../rendering/stage.ts';
 import { state } from '../state.ts';
 import type { Collider, DesignId, DoorId, MaterialDefinition, MeshGroup } from '../types.ts';
@@ -35,7 +40,7 @@ interface HomeParts {
   downlights: HomeMesh[];
   movable: HomeMesh[];
   glossyFloor: HomeMesh[];
-  mirrors: Partial<Record<MirrorRoom, HomeMesh>>;
+  mirrors: Partial<Record<MirrorId, HomeMesh>>;
 }
 
 interface Home {
@@ -120,8 +125,9 @@ function sortPart(parts: HomeParts, mesh: HomeMesh) {
   parts.all.push(mesh);
   listByName[name]?.push(mesh);
   if (movable) parts.movable.push(mesh);
-  if (name === 'mirror' && isMirrorRoom(room) && mirrorReflections[room])
-    parts.mirrors[room] = mesh;
+  const mirrorId = mirrorIdFor(name, room);
+  if (name.endsWith('mirror') && isMirrorId(mirrorId) && mirrorReflections[mirrorId])
+    parts.mirrors[mirrorId] = mesh;
 }
 
 function meshesIn(model: THREE.Object3D) {

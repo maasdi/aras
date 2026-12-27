@@ -214,6 +214,33 @@ def _wall_mirror(y):
         add_mesh(mesh, material, smooth=30)
 
 
+def _dressing_mirror():
+    """An arched mirror for the whole body, leaning on the wall between the bed and the window."""
+    width, height, rail, foot = 0.9, 2.12, 0.055, 0.14
+    radius = width / 2 - rail / 2
+    turns = [pi * i / 32 for i in range(33)]
+    top = [
+        (-radius * math.cos(turn), height - width / 2 + radius * math.sin(turn)) for turn in turns
+    ]
+    outline = [(-radius, 0), *top, (radius, 0)]
+
+    def flat_mirror():
+        rounded_rail = rounded_profile(rail, 0, 0.045, 0.014, 4)
+        sweep(outline, lambda _: rounded_rail, "darkwood", grain="y", smooth=60)
+        box(-radius, 0, 0.001, radius, rail, 0.043, "darkwood", 0.01, 3, grain="x")
+        extrude(outline, 0.004, 0.02, "darkwood", 0, grain="y")
+        glass = bmesh.new()
+        glass.faces.new([glass.verts.new((along, up, 0.026)) for along, up in outline[::-1]])
+        add_mesh(glass, "tallmirror")
+
+    lean = math.asin((foot - 0.005) / height)
+    standing = Matrix.Rotation(-lean, 4, "Y") @ Matrix(
+        ((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))
+    )
+    middle = NORTH - 0.69
+    place(flat_mirror, Matrix.Translation((WEST + foot, middle, 0.002)) @ standing)
+
+
 def _table_mirror(y):
     """A round make-up mirror with a ring of light, at the eyes of someone on the stool."""
     x, radius, ring = EAST - 0.2, 0.165, 0.02
@@ -427,6 +454,8 @@ def main_bedroom():
         _wall_mirror(middle)
     _stool_and_vanity_things(middle)
     _wardrobe()
-    if not home.is_walnut:
+    if home.is_walnut:
+        _dressing_mirror()
+    else:
         _reading_corner()
     _curtains()

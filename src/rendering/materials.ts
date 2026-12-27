@@ -4,7 +4,7 @@ import { REFLECTION_ZONES, type ZoneId, zoneFor } from '../config/reflection-zon
 import type { MaterialDefinition, MaterialKind, Rgb } from '../types.ts';
 import { type LightmapGroup, daylightColor, lampStrength, lightmapSlots } from './lightmaps.ts';
 import type { PlanarReflection } from './planar-reflection.ts';
-import { createMirrorReflection, floorReflection } from './reflections.ts';
+import { createMirrorReflection, floorReflection, mirrorIdFor } from './reflections.ts';
 import { addToFragmentShader, addToVertexShader } from './shaders/room-lighting.ts';
 
 export type HomeMaterial = THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
@@ -166,7 +166,7 @@ function createSurfaceMaterial(
   if (kind === 'probe') lighting.speckleAmount = definition.vary || 0;
   if (name === 'tile') Object.assign(lighting, { planar: floorReflection, isFloor: true });
   if (kind === 'mirror') {
-    lighting.planar = createMirrorReflection(room);
+    lighting.planar = createMirrorReflection(mirrorIdFor(name, room));
     if (lighting.planar) {
       material.color.set(0xe8eceb);
       material.roughness = 0;
