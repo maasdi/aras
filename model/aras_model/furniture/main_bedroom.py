@@ -4,6 +4,7 @@ import math
 from math import pi
 
 import bmesh
+from mathutils import Matrix
 
 from ..geometry import (
     add_mesh,
@@ -20,7 +21,7 @@ from ..geometry import (
     tube,
 )
 from ..plan import plan_x, plan_y
-from ..scene import add_collider, home, point_light, strip_light
+from ..scene import add_collider, home, place, point_light, strip_light
 from .beds import Bed, make_bed, olive_blanket
 from .decor import picture_frame, slat_wall
 
@@ -30,6 +31,8 @@ NORTH = plan_y(220)
 PANEL_Y0, PANEL_Y1 = plan_y(862), NORTH - 0.28
 PANEL_SPLIT = 1.08
 WARDROBE_TOP = 2.50
+VANITY_TOP = 0.73
+SEATED_EYE_HEIGHT = 1.1
 
 
 def _bed():
@@ -189,8 +192,8 @@ def _vanity(y0, y1):
     add_collider(EAST - 0.44, y0, EAST, y1)
 
 
-def _vanity_mirror(y, bottom):
-    y0, y1, z0, z1 = y - 0.52, y + 0.5, bottom, bottom + 0.62
+def _wall_mirror(y):
+    y0, y1, z0, z1 = y - 0.52, y + 0.5, 1.0, 1.62
     outline = rounded_rect(y0, z0, y1, z1, 0.12, 8)
     for inset, front, back, material in (
         (0, -0.075, -0.05, "bronze"),
@@ -209,6 +212,25 @@ def _vanity_mirror(y, bottom):
             mesh.faces.new((near[i], near[j], far[j], far[i]))
         bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces[:])
         add_mesh(mesh, material, smooth=30)
+
+
+def _table_mirror(y):
+    """A round make-up mirror with a ring of light, at the eyes of someone on the stool."""
+    x, radius, ring = EAST - 0.2, 0.165, 0.02
+    base = [(0, 0), (0.09, 0), (0.09, 0.008), (0.012, 0.016), (0, 0.016)]
+    revolve(base, (x, y, VANITY_TOP), "gold", 40)
+    cylinder(x, y, VANITY_TOP + 0.01, SEATED_EYE_HEIGHT - radius - ring, 0.007, "gold", 16)
+
+    def round_face():
+        cylinder(0, 0, -0.009, 0.009, radius + ring + 0.004, "gold", 72)
+        cylinder(0, 0, 0.0095, 0.012, radius, "mirror", 72)
+        glow = [(radius + 0.002, 0.0095), (radius + ring, 0.0095)]
+        glow += [(radius + ring, 0.014), (radius + 0.002, 0.014), glow[0]]
+        revolve(glow, (0, 0, 0), "led", 72)
+
+    into_room = Matrix.Rotation(-pi / 2, 4, "Y")
+    place(round_face, Matrix.Translation((x, y, SEATED_EYE_HEIGHT)) @ into_room)
+    point_light((x - 0.06, y, SEATED_EYE_HEIGHT), 0.12, 3, (1, 0.86, 0.7))
 
 
 def _stool_and_vanity_things(y):
@@ -233,8 +255,13 @@ def _stool_and_vanity_things(y):
         )
         florets((EAST - 0.2, y + dy, 0.93), 0.085, 130, 0.026, "peony")
         foliage((EAST - 0.2, y + dy, 0.9), 0.09, 26, 0.05, "leaf")
+    box_y = y + 0.42 if home.is_walnut else y + 0.07
     extrude(
-        rounded_rect(EAST - 0.3, y - 0.06, EAST - 0.18, y + 0.2, 0.01), 0.73, 0.78, "leather", 0.004
+        rounded_rect(EAST - 0.3, box_y - 0.13, EAST - 0.18, box_y + 0.13, 0.01),
+        VANITY_TOP,
+        VANITY_TOP + 0.05,
+        "leather",
+        0.004,
     )
     cylinder(EAST - 0.24, y - 0.18, 0.73, 0.8, 0.034, "book", 22)
     cylinder(EAST - 0.24, y - 0.18, 0.8, 0.808, 0.035, "steel", 22)
@@ -362,7 +389,13 @@ def _curtains():
     add_collider(WEST, NORTH - 0.2, EAST, NORTH)
 
 
+def _cover_strip_beside_wardrobe():
+    wardrobe_side = PANEL_Y0 - 0.03
+    box(EAST - 0.05, wardrobe_side, 0, EAST, PANEL_Y0, 2.85, "walnutw", 0)
+
+
 def _walnut_headboard(bed):
+    _cover_strip_beside_wardrobe()
     slat_wall(EAST - 0.02, -1, PANEL_Y0, PANEL_Y1, PANEL_SPLIT - 0.04)
     olive_blanket(bed)
     for side in (-1, 1):
@@ -388,7 +421,10 @@ def main_bedroom():
     y0, y1 = plan_y(860), plan_y(700)
     middle = (y0 + y1) / 2
     _vanity(y0, y1)
-    _vanity_mirror(middle, bottom=PANEL_SPLIT + 0.08 if home.is_walnut else 1.0)
+    if home.is_walnut:
+        _table_mirror(middle)
+    else:
+        _wall_mirror(middle)
     _stool_and_vanity_things(middle)
     _wardrobe()
     if not home.is_walnut:

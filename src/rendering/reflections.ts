@@ -1,27 +1,20 @@
 import * as THREE from 'three';
-import { planToWorld } from '../config/plan.ts';
 import { quality } from '../config/quality.ts';
-import type { PlanPointWithHeight, RoomId } from '../types.ts';
+import type { RoomId } from '../types.ts';
 import { PlanarReflection } from './planar-reflection.ts';
 import { camera } from './stage.ts';
 
 export type MirrorRoom = 'master' | 'bath1' | 'bath2' | 'main';
 type Direction = [x: number, y: number, z: number];
 
-interface MirrorPlacement {
-  edge: PlanPointWithHeight;
-  offset: Direction;
-  facing: Direction;
-}
-
 const MAIN_ROOMS: RoomId[] = ['living', 'dining', 'kitchen', 'entry', 'hall'];
 const ROOMS_WITHOUT_GLOSSY_FLOOR: RoomId[] = ['bath1', 'bath2', 'balcony'];
 
-const MIRRORS: Record<MirrorRoom, MirrorPlacement> = {
-  master: { edge: [1421, 780, 1.3], offset: [-0.079, 0, 0], facing: [-1, 0, 0] },
-  bath1: { edge: [1130, 1181, 1.5], offset: [0, 0, -0.034], facing: [0, 0, -1] },
-  bath2: { edge: [1057, 905, 1.5], offset: [-0.0465, 0, 0], facing: [-1, 0, 0] },
-  main: { edge: [301, 1215, 1.5], offset: [0.122, 0, 0], facing: [1, 0, 0] },
+const MIRROR_FACING: Record<MirrorRoom, Direction> = {
+  master: [-1, 0, 0],
+  bath1: [0, 0, -1],
+  bath2: [-1, 0, 0],
+  main: [1, 0, 0],
 };
 
 const SEEN_FROM: Record<MirrorRoom, RoomId[]> = {
@@ -37,18 +30,18 @@ export const floorReflection = new PlanarReflection(
   quality.floorReflectionScale,
 );
 export const mirrorReflections: Partial<Record<MirrorRoom, PlanarReflection>> = {};
-export const isMirrorRoom = (room: string): room is MirrorRoom => room in MIRRORS;
+export const isMirrorRoom = (room: string): room is MirrorRoom => room in MIRROR_FACING;
 
 const frustum = new THREE.Frustum();
 const viewProjection = new THREE.Matrix4();
+const bounds = new THREE.Box3();
 
 const allReflections = () => [floorReflection, ...Object.values(mirrorReflections)];
 
 export function createMirrorReflection(room: string): PlanarReflection | null {
   if (!isMirrorRoom(room) || mirrorReflections[room]) return null;
-  const { edge, offset, facing } = MIRRORS[room];
-  const point = planToWorld(...edge).add(new THREE.Vector3(...offset));
-  const reflection = new PlanarReflection(point, new THREE.Vector3(...facing), quality.mirrorScale);
+  const facing = new THREE.Vector3(...MIRROR_FACING[room]);
+  const reflection = new PlanarReflection(new THREE.Vector3(), facing, quality.mirrorScale);
   mirrorReflections[room] = reflection;
   return reflection;
 }
@@ -66,6 +59,12 @@ function renderWithout(meshes: THREE.Mesh[], reflection: PlanarReflection) {
   const rendered = reflection.render(camera);
   for (const mesh of meshes) mesh.visible = true;
   return rendered;
+}
+
+function moveToFrontOf(mesh: THREE.Mesh, { point, normal }: PlanarReflection) {
+  bounds.setFromObject(mesh);
+  const isTowardsMaximum = normal.x + normal.y + normal.z > 0;
+  point.copy(isTowardsMaximum ? bounds.max : bounds.min);
 }
 
 function isMirrorInView(mesh: THREE.Mesh, mirrorRoom: MirrorRoom, viewerRoom?: RoomId) {
@@ -91,6 +90,7 @@ export function renderReflections(
     const mesh = mirrors[room];
     const reflection = mirrorReflections[room];
     if (!mesh || !reflection || !isMirrorInView(mesh, room, viewerRoom)) continue;
+    moveToFrontOf(mesh, reflection);
     if (renderWithout([mesh], reflection)) rendered.push(reflection);
   }
   for (const reflection of rendered) reflection.setActive(true);
