@@ -9,9 +9,24 @@ from ..materials import MATERIALS, base_name
 from ..plan import SHARED_BATHROOM, is_within, plan_x, plan_y
 from ..scene import Light
 from .finishing import is_on_ledge
-from .lighting import FACING_SOUTH, bake, light_scene, raw_light_path, read_lights, sky_light
+from .lighting import (
+    FACING_SOUTH,
+    bake,
+    light_scene,
+    raw_light_path,
+    read_lights,
+    sky_light,
+    take_out_doors,
+)
 from .meshes import delete_faces, editing, export_glb, join, save_charts, unwrap_for_lightmap
-from .packing import has_lightmap, reaches_out_of_bathroom, save_lights, save_scene, tagged_material
+from .packing import (
+    has_lightmap,
+    reaches_out_of_bathroom,
+    save_lights,
+    save_scene,
+    tagged_material,
+    tags_of,
+)
 
 CHART_MARGIN = 0.002
 CEILING_GAP = 0.0008
@@ -69,7 +84,9 @@ def _copy_part(item, places, place):
     if base_name(item) == "ceil":
         _lower_ceiling(copy.data)
     copy.data.materials.clear()
-    copy.data.materials.append(tagged_material(base_name(item), place, item["group"]))
+    copy.data.materials.append(
+        tagged_material(base_name(item), place, item["group"], *tags_of(item))
+    )
     return copy
 
 
@@ -103,7 +120,7 @@ def pack_bathroom(folder):
         material.name.split("|")[0] for item in (baked, live) for material in item.data.materials
     }
     colliders = [collider for collider in home.colliders if _is_bathroom_collider(collider)]
-    save_scene(folder, {name: MATERIALS[name] for name in sorted(names)}, colliders)
+    save_scene(folder, {name: MATERIALS[name] for name in sorted(names)}, home, colliders)
     export_glb(folder / "model.glb", (baked, live))
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / "home.blend"))
     save_lights(folder, home.lights)
@@ -116,6 +133,7 @@ def bake_bathroom(folder, target, time, quality):
     bpy.data.objects["bathroom_live"].hide_render = True
     if target == "empty":
         names = [material.name for material in baked.data.materials]
-        delete_faces(baked.data, lambda face: names[face.material_index].endswith("|loose"))
+        delete_faces(baked.data, lambda face: "loose" in names[face.material_index].split("|"))
+    doors = take_out_doors(baked, folder)
     light_scene(time, [*read_lights(folder), *_extra_lamps()], _ledge_daylight())
-    bake(baked, quality, raw_light_path(folder, target, time))
+    bake((baked, doors), quality, raw_light_path(folder, target, time))

@@ -9,7 +9,7 @@ from mathutils import Matrix
 
 from ..geometry import add_mesh, box, cylinder, revolve, tube
 from ..plan import plan_x, plan_y
-from ..scene import add_collider
+from ..scene import Door, add_collider, home
 
 UNIT_BOTTOMS = (0.085, 0.80, 1.515)
 UNIT_DEPTH, UNIT_WIDTH, UNIT_HEIGHT = 0.273, 0.658, 0.55
@@ -28,21 +28,26 @@ def sliding_door():
     box(x0, y0, 0, x0 + 0.04, y1, 2.33, "frame")
     box(x1 - 0.04, y0, 0, x1, y1, 2.33, "frame")
     box(x0, y0 + 0.01, 0, x1, y1 - 0.01, 0.012, "frame", 0.002)
-    for left, right, track in (
-        (x0 + 0.04, x0 + 0.62, -0.035),
-        (x1 - 0.64, x1 - 0.04, 0.0),
-        (x1 - 0.68, x1 - 0.07, 0.04),
+    _glass_panel(x0 + 0.04, x0 + 0.62, middle - 0.035)
+    _glass_panel(x1 - 0.64, x1 - 0.04, middle)
+    left, right, y = x1 - 0.68, x1 - 0.07, middle + 0.04
+    slide = x0 + 0.62 - left
+    open_box = (left, y - 0.03, right, y + 0.03)
+    closed_box = (left + slide, y - 0.03, right + slide, y + 0.03)
+    with home.moving(Door("balcony", open_box, closed_box, slide=(slide, 0))):
+        _glass_panel(left, right, y)
+
+
+def _glass_panel(left, right, y):
+    for bar in (
+        (left, 0.012, left + 0.05, 2.33),
+        (right - 0.05, 0.012, right, 2.33),
+        (left + 0.05, 0.012, right - 0.05, 0.07),
+        (left + 0.05, 2.27, right - 0.05, 2.33),
     ):
-        y = middle + track
-        for bar in (
-            (left, 0.012, left + 0.05, 2.33),
-            (right - 0.05, 0.012, right, 2.33),
-            (left + 0.05, 0.012, right - 0.05, 0.07),
-            (left + 0.05, 2.27, right - 0.05, 2.33),
-        ):
-            box(bar[0], y - 0.016, bar[1], bar[2], y + 0.016, bar[3], "frame", 0.003, 1)
-        box(left + 0.05, y - 0.003, 0.07, right - 0.05, y + 0.003, 2.27, "glass", 0, smooth=0)
-        add_collider(left, y - 0.03, right, y + 0.03)
+        box(bar[0], y - 0.016, bar[1], bar[2], y + 0.016, bar[3], "frame", 0.003, 1)
+    box(left + 0.05, y - 0.003, 0.07, right - 0.05, y + 0.003, 2.27, "glass", 0, smooth=0)
+    add_collider(left, y - 0.03, right, y + 0.03)
 
 
 def railing_and_louvres():

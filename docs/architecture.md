@@ -58,8 +58,12 @@ Each design has `home.glb` (shapes), `scene.json` (surfaces and what blocks walk
 
 Every lightmap has a `day` and a `lamps` version. The website mixes the two with the time slider.
 
-Materials in `home.glb` are named `material|room|tag`. The website uses the room to choose
+Materials in `home.glb` are named `material|room|tags`. The website uses the room to choose
 reflections, and the tag to know what to hide when the furniture is taken out.
+
+A tag such as `door-bed2` marks the parts of a door. Doors are modelled open. `scene.json` says how each
+one turns or slides to close, and `src/scene/doors.ts` moves them. Their light is worked out half open
+and without shadows, because a door that moves away must not leave its shadow on the wall.
 
 `movie.webp` in the Walnut Café is a finished picture that the model tool does not make.
 
@@ -87,6 +91,7 @@ There is nothing to remember when publishing: `npm run deploy` takes care of the
 | Change a room's name, size or text | `src/config/rooms.ts`                                  |
 | Rename a design                    | `src/config/designs.ts`                                |
 | Change a colour or surface         | `materials.py`, then build the design                  |
+| Add or change a door               | `doors()` in `furniture/structure.py`, then build all  |
 | Move or change furniture           | the room's file in `furniture/`, then build the design |
 | Change the second bathroom         | `furniture/second_bathroom.py`, then build `bathroom`  |
 | Add a design                       | `designs.py`, `home.py` and `src/config/designs.ts`    |

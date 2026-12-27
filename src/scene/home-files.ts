@@ -9,6 +9,7 @@ import { provideTextures } from '../rendering/materials.ts';
 import type {
   Collider,
   DesignId,
+  DoorDefinition,
   LightmapPair,
   MaterialDefinition,
   Rgb,
@@ -25,6 +26,7 @@ export interface LoadedModel {
   model: Group;
   materials: Record<string, MaterialDefinition>;
   colliders: Collider[];
+  doors: DoorDefinition[];
 }
 
 export interface LoadedBathroom extends LoadedModel {
@@ -79,11 +81,11 @@ async function loadModel(folder: string): Promise<LoadedModel> {
     const file = await download(`${folder}/home.glb`);
     return modelLoader.parseAsync(await file.arrayBuffer(), '');
   };
-  const [{ scene }, { mats, col }] = await Promise.all([
+  const [{ scene }, { mats, col, doors }] = await Promise.all([
     loadScene(),
     downloadJson<SceneFile>(`${folder}/scene.json`),
   ]);
-  return { model: scene, materials: mats, colliders: col };
+  return { model: scene, materials: mats, colliders: col, doors };
 }
 
 async function loadMovie(path?: string) {

@@ -1,6 +1,7 @@
 import { advanceFlight, isFlying } from '../navigation/flight.ts';
 import { orbit } from '../navigation/orbit.ts';
 import { advanceWalker, aimCamera } from '../navigation/walker.ts';
+import { advanceDoors } from '../scene/doors.ts';
 import { isOutside } from '../state.ts';
 import { draw } from './draw.ts';
 import { camera } from './stage.ts';
@@ -31,14 +32,15 @@ export function wake() {
 
 export function step(seconds: number) {
   easeShift(seconds);
+  const areDoorsMoving = advanceDoors(seconds);
   if (isFlying()) {
     advanceFlight(seconds);
     return true;
   }
-  if (isOutside()) return orbit.update();
-  const active = advanceWalker(seconds);
+  if (isOutside()) return orbit.update() || areDoorsMoving;
+  const isWalking = advanceWalker(seconds);
   aimCamera(camera);
-  return active;
+  return isWalking || areDoorsMoving;
 }
 
 function watchSpeed(frameSeconds: number) {

@@ -7,6 +7,7 @@ import { draw } from '../rendering/draw.ts';
 import { wake } from '../rendering/frame-loop.ts';
 import { updateSize } from '../rendering/viewport.ts';
 import { captureZoneReflections } from '../rendering/zone-reflections.ts';
+import { areAllDoorsOpen, setAllDoorsClosed, whenDoorsChange } from '../scene/doors.ts';
 import {
   areEmptyRoomsReady,
   fetchDayView,
@@ -159,6 +160,11 @@ function toggleLamps() {
   relight();
 }
 
+function showDoorSwitch() {
+  setPressed('doors-switch', areAllDoorsOpen());
+  wake();
+}
+
 function toggleMovie() {
   state.movieOn = !state.movieOn;
   refreshMovie();
@@ -184,5 +190,7 @@ export function setUpHomeSwitches() {
   byId('time-slider').oninput = changeTime;
   byId('lamps-switch').onclick = toggleLamps;
   byId('furniture-switch').onclick = toggleFurniture;
+  byId('doors-switch').onclick = () => setAllDoorsClosed(areAllDoorsOpen());
+  whenDoorsChange(showDoorSwitch);
   byId('movie-switch').onclick = toggleMovie;
 }

@@ -7,7 +7,8 @@ import { type HomeMaterial, getMaterial } from '../rendering/materials.ts';
 import { type MirrorRoom, isMirrorRoom, mirrorReflections } from '../rendering/reflections.ts';
 import { scene } from '../rendering/stage.ts';
 import { state } from '../state.ts';
-import type { Collider, DesignId, MaterialDefinition, MeshGroup } from '../types.ts';
+import type { Collider, DesignId, DoorId, MaterialDefinition, MeshGroup } from '../types.ts';
+import { attachDoors } from './doors.ts';
 import {
   fetchEmptyRoomLightmaps,
   loadedDesign,
@@ -21,6 +22,7 @@ interface MeshInfo {
   group: MeshGroup;
   isShared: boolean;
   movable: boolean;
+  door?: DoorId;
 }
 
 type ModelMesh = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
@@ -43,6 +45,7 @@ interface Home {
 }
 
 const SHARED_BATHROOM = { left: 850, top: 853, right: 1068, bottom: 1190 };
+const DOOR_TAG = 'door-';
 const RENDER_ORDER: Record<string, number | undefined> = { sheer: 1, glass: 2 };
 
 const emptyHome = (): Home => ({
@@ -78,13 +81,21 @@ function groupOf(node: THREE.Object3D): MeshGroup {
   return groupOf(node.parent);
 }
 
-// Model materials are named "material|room|tag"; the tag marks kitchen units and shared bathroom parts.
+// Model materials are named "material|room|tags"; tags mark kitchen units, shared bathroom parts and doors.
 function describeMesh(source: ModelMesh): MeshInfo {
-  const [name, room, tag] = source.material.name.split('|');
-  const isKitchen = tag === 'kit';
-  const isShared = tag === 'fixed' || tag === 'loose';
-  const group = isShared ? tag : groupOf(source);
-  return { name, room, group, isShared, movable: isKitchen || group === 'loose' };
+  const [name, room, ...tags] = source.material.name.split('|');
+  const isKitchen = tags.includes('kit');
+  const sharedGroup = (['fixed', 'loose'] as const).find((group) => tags.includes(group));
+  const group = sharedGroup ?? groupOf(source);
+  const doorTag = tags.find((tag) => tag.startsWith(DOOR_TAG));
+  return {
+    name,
+    room,
+    group,
+    isShared: Boolean(sharedGroup),
+    movable: isKitchen || group === 'loose',
+    door: doorTag?.slice(DOOR_TAG.length) as DoorId | undefined,
+  };
 }
 
 function createMesh(source: ModelMesh, info: MeshInfo, definition: MaterialDefinition): HomeMesh {
@@ -126,7 +137,9 @@ function buildHome(id: DesignId): Home {
   const design = loadedDesign(id);
   const bathroom = sharedBathroom();
   const built = emptyHome();
+  const openDoors = design.doors.map(({ open_box }): Collider => [...open_box, 'fixed']);
   built.colliders = [
+    ...openDoors,
     ...design.colliders.filter((collider) => !isInSharedBathroom(collider)),
     ...bathroom.colliders,
   ];
@@ -137,7 +150,7 @@ function buildHome(id: DesignId): Home {
     const definition = materials[info.name];
     const mesh = createMesh(source, info, definition);
     sortPart(built.parts, mesh);
-    if (!['glass', 'cap'].includes(definition.kind)) built.pickable.push(mesh);
+    if (info.door || !['glass', 'cap'].includes(definition.kind)) built.pickable.push(mesh);
   }
   return built;
 }
@@ -167,6 +180,7 @@ export async function showDesign(id: DesignId) {
   if (!state.furnitureIn) await fetchEmptyRoomLightmaps(id);
   scene.remove(...home.parts.all);
   Object.assign(home, built);
+  attachDoors(loadedDesign(id).doors, home.parts.all);
   scene.add(...home.parts.all);
   state.design = id;
   updateLightmaps();

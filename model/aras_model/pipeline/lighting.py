@@ -7,15 +7,17 @@ from typing import NamedTuple
 import bpy
 import numpy as np
 from mathutils import Vector
+from scipy.ndimage import distance_transform_edt
 
 from ..plan import plan_x, plan_y
-from ..scene import Light
-from .meshes import LIGHTMAP_UV, TEXTURE_UV, delete_faces, select_only
-from .packing import KITCHEN_TAG, LIGHTS_FILE, mesh_name
+from ..scene import Door, Light
+from .meshes import LIGHTMAP_UV, TEXTURE_UV, delete_faces, editing, select_only
+from .packing import KITCHEN_TAG, LIGHTS_FILE, door_in, mesh_name
 
 DAY = "day"
 LAMPS = "lamps"
 TIMES = (DAY, LAMPS)
+EDGE_SPREAD = 6
 
 SKY_COLOR = (0.80, 0.90, 1.0)
 SKY_GLOW = (0.55, 0.65, 0.78)
@@ -124,32 +126,61 @@ def _set_up_renderer(samples):
     cycles.use_light_tree = True
 
 
-def bake(item, quality, path):
-    """Paints the light that reaches a mesh into a picture and saves its raw values."""
+def take_out_doors(item, folder):
+    """Moves the doors into their own mesh, half open, where they cast no shadows.
+
+    Visitors can move them, so no door may leave its shadow on a wall, and both sides need light.
+    """
+    names = [material.name for material in item.data.materials]
+    doors = item.copy()
+    doors.data = item.data.copy()
+    bpy.context.scene.collection.objects.link(doors)
+    delete_faces(doors.data, lambda face: not door_in(names[face.material_index]))
+    delete_faces(item.data, lambda face: door_in(names[face.material_index]))
+    settings = json.loads((folder / "scene.json").read_text())["doors"]
+    half_closed = {door["name"]: Door(**door).matrix(0.5) for door in settings}
+    with editing(doors.data) as edited:
+        for vertex in edited.verts:
+            name = door_in(names[vertex.link_faces[0].material_index])
+            vertex.co = half_closed[name] @ vertex.co
+    doors.visible_diffuse = doors.visible_glossy = doors.visible_shadow = False
+    return doors
+
+
+def _spread_past_edges(light, is_painted):
+    """Fills the pixels around each piece; done here so no mesh paints over another one."""
+    distance, (rows, columns) = distance_transform_edt(~is_painted, return_indices=True)
+    return np.where(distance[..., None] <= EDGE_SPREAD, light[rows, columns], 0)
+
+
+def bake(items, quality, path):
+    """Paints the light that reaches the meshes into one picture and saves its raw values."""
     size = quality.resolution
-    picture = bpy.data.images.new("lightmap", size, size, float_buffer=True, alpha=False)
+    picture = bpy.data.images.new("lightmap", size, size, float_buffer=True, alpha=True)
+    picture.generated_color = (0, 0, 0, 0)
     picture.colorspace_settings.name = "Non-Color"
-    for material in item.data.materials:
+    for material in {material for item in items for material in item.data.materials}:
         node = material.node_tree.nodes.new("ShaderNodeTexImage")
         node.image = picture
         material.node_tree.nodes.active = node
-    layers = item.data.uv_layers
-    layers.active = layers[LIGHTMAP_UV]
-    layers[TEXTURE_UV].active_render = False
-    layers[LIGHTMAP_UV].active_render = True
-    select_only(item)
+    for item in items:
+        layers = item.data.uv_layers
+        layers.active = layers[LIGHTMAP_UV]
+        layers[TEXTURE_UV].active_render = False
+        layers[LIGHTMAP_UV].active_render = True
+    select_only(*items)
     _set_up_renderer(quality.samples)
     bpy.ops.object.bake(
         type="DIFFUSE",
         pass_filter={"DIRECT", "INDIRECT"},
-        margin=6,
-        margin_type="EXTEND",
+        margin=0,
         use_clear=True,
     )
     pixels = np.empty(size * size * 4, np.float32)
     picture.pixels.foreach_get(pixels)
-    top_down = pixels.reshape(size, size, 4)[::-1, :, :3]
-    np.save(path, top_down.astype(np.float16))
+    top_down = pixels.reshape(size, size, 4)[::-1]
+    light = _spread_past_edges(top_down[..., :3], is_painted=top_down[..., 3] > 0)
+    np.save(path, light.astype(np.float16))
     bpy.data.images.remove(picture)
 
 
@@ -170,8 +201,13 @@ def bake_home(folder, target, time, quality):
         lamps = [lamp for lamp in lamps if not lamp.is_loose and not lamp.is_kitchen]
         names = [material.name for material in fixed.data.materials]
         delete_faces(fixed.data, lambda face: is_kitchen_material(names[face.material_index]))
+    doors = take_out_doors(fixed, folder)
     light_scene(time, lamps)
-    bake(loose if target == "loose" else fixed, quality, raw_light_path(folder, target, time))
+    bake(
+        (loose,) if target == "loose" else (fixed, doors),
+        quality,
+        raw_light_path(folder, target, time),
+    )
 
 
 def raw_light_path(folder, target, time):

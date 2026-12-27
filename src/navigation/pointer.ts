@@ -4,6 +4,7 @@ import { roomAt } from '../config/rooms.ts';
 import { wake } from '../rendering/frame-loop.ts';
 import { camera, canvas } from '../rendering/stage.ts';
 import { viewport } from '../rendering/viewport.ts';
+import { toggleDoor } from '../scene/doors.ts';
 import { type HomeMesh, home } from '../scene/home.ts';
 import { isOutside, state } from '../state.ts';
 import { isMeasuring, measureAt } from '../ui/tape-measure.ts';
@@ -32,13 +33,15 @@ function isFacingCamera({ face, object }: THREE.Intersection<HomeMesh>) {
   return normal.dot(raycaster.ray.direction) < 0;
 }
 
+const isGlass = (mesh: HomeMesh) => mesh.userData.name === 'glass';
+
 function surfaceAt(screenX: number, screenY: number) {
   const spot = new THREE.Vector2(
     ((screenX - viewport.x) / viewport.width) * 2 - 1,
     1 - ((screenY - viewport.y) / viewport.height) * 2,
   );
   raycaster.setFromCamera(spot, camera);
-  const visible = home.pickable.filter((mesh) => mesh.visible);
+  const visible = home.pickable.filter((mesh) => mesh.visible && !(isMeasuring() && isGlass(mesh)));
   return raycaster
 
     .intersectObjects<HomeMesh>(visible, false)
@@ -46,9 +49,12 @@ function surfaceAt(screenX: number, screenY: number) {
 }
 
 function handleTap(screenX: number, screenY: number) {
-  const point = surfaceAt(screenX, screenY)?.point;
-  if (!point) return;
+  const surface = surfaceAt(screenX, screenY);
+  if (!surface) return;
+  const { point, object } = surface;
+  const { door } = object.userData;
   if (isMeasuring()) measureAt(point);
+  else if (door && !isOutside()) toggleDoor(door);
   else if (state.mode === 'walk') walkToPoint(point);
   else if (isOutside()) {
     const room = roomAt(point);

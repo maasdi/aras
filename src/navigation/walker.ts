@@ -4,6 +4,7 @@ import { EYE_HEIGHT } from '../config/dimensions.ts';
 import { planToWorld } from '../config/plan.ts';
 import { prefersReducedMotion } from '../config/quality.ts';
 import { findRoom, roomAt, roomInDesign } from '../config/rooms.ts';
+import { openDoorAhead } from '../scene/doors.ts';
 import { home } from '../scene/home.ts';
 import { isOutside, state } from '../state.ts';
 import type { Look, PlanPointWithHeight, Room, RoomId } from '../types.ts';
@@ -134,6 +135,7 @@ function followPath(seconds: number) {
   const travelled = Math.min(distance, speed * seconds);
   const directionYaw = Math.atan2(position.x - next.x, position.z - next.z);
   if (distance > 1e-4) {
+    openDoorAhead(position, next);
     position.x += ((next.x - position.x) / distance) * travelled;
     position.z += ((next.z - position.z) / distance) * travelled;
   }
@@ -162,6 +164,7 @@ function moveByInput(seconds: number, { forward, sideways }: Movement) {
   if (wanted.length() > 1) wanted.normalize();
   velocity.lerp(wanted.multiplyScalar(WALKING_SPEED), 1 - Math.exp(-seconds * 9));
   if (velocity.lengthSq() <= 1e-5) return false;
+  if (forward || sideways) openDoorAhead(position, position.clone().add(velocity));
   const nextX = position.x + velocity.x * seconds;
   const nextZ = position.z + velocity.z * seconds;
   if (grid.isFree(nextX, position.z)) position.x = nextX;

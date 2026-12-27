@@ -12,6 +12,7 @@ from .meshes import join, save_charts, unwrap_for_lightmap
 STRETCHED_RUGS = ("rugl", "rugm", "rugb")
 CHART_MARGINS = {"fixed": 0.0018, "loose": 0.0011}
 KITCHEN_TAG = "kit"
+DOOR_TAG = "door-"
 LIGHTS_FILE = "lights.json"
 BATHROOM_CEILING_MARGIN = 5
 
@@ -66,9 +67,20 @@ def _room_of(item, face):
     return room
 
 
+def tags_of(item):
+    kitchen = (KITCHEN_TAG,) if item["is_kitchen"] else ()
+    return (*kitchen, DOOR_TAG + item["door"]) if item["door"] else kitchen
+
+
+def door_in(material_name):
+    """The door that a tagged material moves with, if any."""
+    last_tag = material_name.split("|")[-1]
+    return last_tag.removeprefix(DOOR_TAG) if last_tag.startswith(DOOR_TAG) else None
+
+
 def _tag_materials(item):
     name, mesh = base_name(item), item.data
-    tags = (KITCHEN_TAG,) if item["is_kitchen"] else ()
+    tags = tags_of(item)
     rooms = [_room_of(item, face) for face in mesh.polygons]
     slots = {room: index for index, room in enumerate(dict.fromkeys(rooms))}
     mesh.materials.clear()
@@ -90,15 +102,16 @@ def pack_home(design, folder):
         if is_baked:
             unwrap_for_lightmap(joined, CHART_MARGINS[group])
             save_charts(joined.data, folder / f"charts-{group}.npz")
-    save_scene(folder, MATERIALS, home.colliders)
+    save_scene(folder, MATERIALS, home)
     save_lights(folder, home.lights)
     bpy.ops.wm.save_as_mainfile(filepath=str(folder / "home.blend"))
 
 
-def save_scene(folder, materials, colliders):
+def save_scene(folder, materials, home, colliders=None):
     scene = {
         "mats": {name: material.for_website() for name, material in materials.items()},
-        "col": colliders,
+        "col": home.colliders if colliders is None else colliders,
+        "doors": [door.as_dict() for door in home.doors],
     }
     (folder / "scene.json").write_text(json.dumps(scene))
 

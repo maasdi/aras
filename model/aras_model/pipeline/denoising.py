@@ -21,6 +21,10 @@ SMALLEST_DENOISED_CHART = 4
 SMALLEST_DENOISER_INPUT = 96
 HIDDEN_BRIGHTNESS = 0.04
 SMALLEST_HIDDEN_SPOT = 16
+HIDDEN_EDGE = 3
+SMALLEST_STRIP = 40
+BRIGHT_SHARE = 98
+SMALLEST_VISIBLE_PART = 8
 SMOOTH_JOIN = 0.78
 FLAT_TRIANGLE_PIXELS = 75
 SPREAD_STEPS = 40
@@ -66,23 +70,40 @@ def _blur_known(light, is_known, radius):
     return _nearest(weight < 0.02, blurred)
 
 
-def _find_hidden(light, core):
+def _typical_brightness(values):
+    """The middle brightness, or that of the lit part when most of a surface is covered."""
+    if not values.size:
+        return 0
+    middle, bright = np.percentile(values, (50, BRIGHT_SHARE))
+    return middle if middle > HIDDEN_BRIGHTNESS * bright else bright
+
+
+def _without_specks(area, smallest):
+    """Keeps only the connected spots that have at least the given number of pixels."""
+    spots, _ = label(area, np.ones((3, 3)))
+    return area & (np.bincount(spots.ravel())[spots] >= smallest)
+
+
+def _find_hidden(brightness, core, darkest):
     """Dark spots where furniture touches a surface; they would show as dirty edges."""
+    hidden = core & (brightness < darkest)
+    return _without_specks(hidden, SMALLEST_HIDDEN_SPOT)
+
+
+def _visible_part(light, inside, core):
+    """Leaves out hidden spots and their dim surroundings, but keeps narrow lit strips."""
     brightness = light.max(2)
-    typical = np.median(brightness[core]) if core.any() else 0
-    hidden = core & (brightness < HIDDEN_BRIGHTNESS * typical)
-    if hidden.any():
-        spots, _ = label(hidden, np.ones((3, 3)))
-        hidden &= np.bincount(spots.ravel())[spots] >= SMALLEST_HIDDEN_SPOT
-    return hidden
-
-
-def _visible_part(light, core):
-    hidden = _find_hidden(light, core)
-    if not hidden.any() or hidden.sum() >= 0.85 * core.sum():
+    darkest = HIDDEN_BRIGHTNESS * _typical_brightness(brightness[inside])
+    hidden = _find_hidden(brightness, core, darkest)
+    if not hidden.any():
         return core
-    visible = core & ~binary_dilation(hidden, iterations=3)
-    return visible if visible.sum() > 8 else core
+    clear = core & ~binary_dilation(hidden, iterations=HIDDEN_EDGE)
+    lit = inside & (brightness > darkest)
+    if clear.any():
+        is_far = distance_transform_edt(~clear) > HIDDEN_EDGE + 1
+        lit = _without_specks(lit & is_far, SMALLEST_STRIP)
+    visible = clear | lit
+    return visible if visible.sum() > SMALLEST_VISIBLE_PART else core
 
 
 def _denoise(light):
@@ -99,7 +120,7 @@ def _clean_chart(light, inside):
     depth = distance_transform_edt(np.pad(inside, 1))[1:-1, 1:-1]
     thickness = depth.max()
     core = inside & (depth > 1.5) if thickness > THIN_CHART else inside
-    visible = _visible_part(light, core)
+    visible = _visible_part(light, inside, core)
 
     is_large = thickness > SMALLEST_DENOISED_CHART
     margin = 16 if is_large else 6
@@ -108,7 +129,7 @@ def _clean_chart(light, inside):
     if light[core].max() <= 0:
         return None
     if is_large:
-        light = np.where(core[..., None], light, _blur_known(light, core, 3))
+        light = np.where(visible[..., None], light, _blur_known(light, visible, 3))
         light = _blur_known(_denoise(light), visible, 1.3)
     else:
         light = _blur_known(light, visible, 3)

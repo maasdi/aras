@@ -189,8 +189,8 @@ def _vanity(y0, y1):
     add_collider(EAST - 0.44, y0, EAST, y1)
 
 
-def _vanity_mirror(y):
-    y0, y1, z0, z1 = y - 0.52, y + 0.5, 1.0, 1.62
+def _vanity_mirror(y, bottom):
+    y0, y1, z0, z1 = y - 0.52, y + 0.5, bottom, bottom + 0.62
     outline = rounded_rect(y0, z0, y1, z1, 0.12, 8)
     for inset, front, back, material in (
         (0, -0.075, -0.05, "bronze"),
@@ -388,7 +388,7 @@ def main_bedroom():
     y0, y1 = plan_y(860), plan_y(700)
     middle = (y0 + y1) / 2
     _vanity(y0, y1)
-    _vanity_mirror(middle)
+    _vanity_mirror(middle, bottom=PANEL_SPLIT + 0.08 if home.is_walnut else 1.0)
     _stool_and_vanity_things(middle)
     _wardrobe()
     if not home.is_walnut:

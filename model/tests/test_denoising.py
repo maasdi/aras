@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from PIL import Image
 
 from aras_model.pipeline.denoising import denoise_lightmap
@@ -30,3 +31,34 @@ def test_grain_is_removed_and_brightness_kept(tmp_path):
     even_light = ((1 / 8) ** (1 / 2.4) * 1.055 - 0.055) * 255
     assert clean.std() < 6
     assert abs(clean.mean() - even_light) < 5
+
+
+@pytest.mark.parametrize("rim", [2, 7])
+def test_a_mostly_covered_surface_has_no_black_edge(tmp_path, rim):
+    light = np.full((SIZE, SIZE, 3), 0.8, "f2")
+    edge = round(0.1 * SIZE) + rim
+    covered = slice(edge, SIZE - edge)
+    light[covered, covered] = 0
+    np.save(tmp_path / "raw.npy", light)
+    _save_square_chart(tmp_path / "charts.npz")
+
+    denoise_lightmap(tmp_path / "raw.npy", tmp_path / "charts.npz", tmp_path / "clean.webp")
+
+    clean = np.asarray(Image.open(tmp_path / "clean.webp").convert("L")).astype(float)
+    assert clean.min() > 0.8 * clean.max()
+
+
+def test_each_side_of_a_narrow_rim_keeps_its_own_light(tmp_path):
+    light = np.full((SIZE, SIZE, 3), 0.4, "f2")
+    light[:, : SIZE // 2] = 4
+    edge = round(0.1 * SIZE) + 4
+    light[edge : SIZE - edge, edge : SIZE - edge] = 0
+    np.save(tmp_path / "raw.npy", light)
+    _save_square_chart(tmp_path / "charts.npz")
+
+    denoise_lightmap(tmp_path / "raw.npy", tmp_path / "charts.npz", tmp_path / "clean.webp")
+
+    clean = np.asarray(Image.open(tmp_path / "clean.webp").convert("L")).astype(float)
+    middle, left, right = SIZE // 2, round(0.1 * SIZE) + 2, round(0.9 * SIZE) - 3
+    expected = [((level / 8) ** (1 / 2.4) * 1.055 - 0.055) * 255 for level in (4, 0.4)]
+    assert np.allclose(clean[middle, [left, right]], expected, atol=12)

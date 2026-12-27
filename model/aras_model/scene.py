@@ -32,6 +32,26 @@ class Light:
 
 
 @dataclass
+class Door:
+    """A door modelled open. Turning it around `pivot`, or sliding it, closes it."""
+
+    name: str
+    open_box: tuple
+    closed_box: tuple
+    pivot: tuple = (0, 0)
+    turn: float = 0
+    slide: tuple = (0, 0)
+
+    as_dict = asdict
+
+    def matrix(self, closed):
+        """Moves the open door; `closed` goes from 0 for open to 1 for closed."""
+        pivot = Matrix.Translation((*self.pivot, 0))
+        slide = Matrix.Translation((self.slide[0] * closed, self.slide[1] * closed, 0))
+        return slide @ pivot @ Matrix.Rotation(self.turn * closed, 4, "Z") @ pivot.inverted()
+
+
+@dataclass
 class HomeScene:
     design: str = ""
     group: str = FIXED
@@ -39,6 +59,8 @@ class HomeScene:
     meshes: list = field(default_factory=list)
     lights: list = field(default_factory=list)
     colliders: list = field(default_factory=list)
+    doors: list = field(default_factory=list)
+    current_door: str = ""
     material_swaps: dict = field(default_factory=dict)
 
     def start(self, design):
@@ -58,6 +80,14 @@ class HomeScene:
         self.in_kitchen = False
 
     @contextmanager
+    def moving(self, door):
+        """Everything made here moves with the door."""
+        self.doors.append(door)
+        self.current_door = door.name
+        yield
+        self.current_door = ""
+
+    @contextmanager
     def materials(self, **swaps):
         """Uses other materials in place of the named ones, and no earlier swaps."""
         previous = self.material_swaps
@@ -70,6 +100,8 @@ home = HomeScene()
 
 
 def add_collider(x0, y0, x1, y1, group=None):
+    if home.current_door:
+        return
     group = group or (LOOSE if home.in_kitchen else home.group)
     home.colliders.append((x0, y0, x1, y1, group))
 

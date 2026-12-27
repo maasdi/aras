@@ -5,11 +5,11 @@ import math
 from math import pi
 
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from ..geometry import add_mesh, bevel_edges, box, revolve, tube
 from ..plan import plan_x, plan_y
-from ..scene import home, strip_light
+from ..scene import Door, home, strip_light
 from .decor import downlight, switch
 
 ENTRY_CEILING = 2.5
@@ -213,6 +213,20 @@ def window_frame(
     )
 
 
+def swinging_door(name, open_box, closed_middle, turn, handle):
+    """A door modelled open that turns left around its hinge until it is closed."""
+    x0, y0, x1, y1 = open_box
+    rotation = Matrix.Rotation(turn, 2)
+    middle = Vector(((x0 + x1) / 2, (y0 + y1) / 2))
+    closed = Vector(closed_middle)
+    pivot = (Matrix.Identity(2) - rotation).inverted() @ (closed - rotation @ middle)
+    reach = rotation @ Vector((x1 - x0, y1 - y0)) / 2
+    reach = Vector((abs(reach.x), abs(reach.y)))
+    closed_box = (*(closed - reach), *(closed + reach))
+    with home.moving(Door(name, open_box, closed_box, tuple(pivot), turn)):
+        door_leaf(x0, y0, x1, y1, (0, y0 + handle))
+
+
 def doors():
     for opening in (
         (934, 681, 1038, 701, True),
@@ -222,24 +236,16 @@ def doors():
         (320, 1408, 450, 1428, True),
     ):
         door_frame(*opening)
-    second_bedroom = (plan_x(1034), plan_y(677))
-    door_leaf(
-        second_bedroom[0],
-        second_bedroom[1],
-        second_bedroom[0] + 0.04,
-        second_bedroom[1] + 0.72,
-        (0, second_bedroom[1] + 0.65),
-    )
-    main_bedroom = (plan_x(1080), plan_y(832))
-    door_leaf(
-        main_bedroom[0] + 0.03,
-        main_bedroom[1] - 0.76,
-        main_bedroom[0] + 0.07,
-        main_bedroom[1],
-        (0, main_bedroom[1] - 0.69),
-    )
-    for x, y in ((plan_x(884), plan_y(865)), (plan_x(1101), plan_y(968))):
-        door_leaf(x, y - 0.68, x + 0.04, y, (0, y - 0.61))
+    x, y = plan_x(1034), plan_y(677)
+    closed_middle = plan_x(986), plan_y(681) - 0.03
+    swinging_door("bed2", (x, y, x + 0.04, y + 0.72), closed_middle, pi / 2, handle=0.65)
+    x, y = plan_x(1080) + 0.03, plan_y(832)
+    closed_middle = plan_x(1080) - 0.03, plan_y(772)
+    swinging_door("master", (x, y - 0.76, x + 0.04, y), closed_middle, pi, handle=0.07)
+    for name, left, wall in (("bath2", 882, 863), ("bath1", 1099, 966)):
+        x, y = plan_x(left + 2), plan_y(wall + 2)
+        closed_middle = plan_x(left + 49), plan_y(wall) + 0.03
+        swinging_door(name, (x, y - 0.68, x + 0.04, y), closed_middle, pi / 2, handle=0.07)
     y = plan_y(1420)
     door_leaf(plan_x(320) + 0.045, y, plan_x(450) - 0.045, y + 0.045, (plan_x(450) - 0.13, 0))
 

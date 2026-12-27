@@ -74,9 +74,23 @@ export interface MaterialDefinition {
   vary?: number;
 }
 
+export type DoorId = 'bed2' | 'master' | 'bath1' | 'bath2' | 'balcony';
+type Box = [minX: number, minY: number, maxX: number, maxY: number];
+
+/** A door is modelled open. Turning it around its pivot, or sliding it, closes it. */
+export interface DoorDefinition {
+  name: DoorId;
+  open_box: Box;
+  closed_box: Box;
+  pivot: [x: number, y: number];
+  turn: number;
+  slide: [x: number, y: number];
+}
+
 export interface SceneFile {
   mats: Record<string, MaterialDefinition>;
   col: Collider[];
+  doors: DoorDefinition[];
 }
 
 export interface LightmapPair {
