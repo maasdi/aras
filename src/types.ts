@@ -87,10 +87,19 @@ export interface DoorDefinition {
   slide: [x: number, y: number];
 }
 
+export type FanId = 'living' | 'master' | 'bed2';
+
+export interface FanDefinition {
+  name: FanId;
+  centre: [x: number, y: number];
+  radius: number;
+}
+
 export interface SceneFile {
   mats: Record<string, MaterialDefinition>;
   col: Collider[];
   doors: DoorDefinition[];
+  fans: FanDefinition[];
 }
 
 export interface LightmapPair {

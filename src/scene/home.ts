@@ -12,8 +12,9 @@ import {
 } from '../rendering/reflections.ts';
 import { scene } from '../rendering/stage.ts';
 import { state } from '../state.ts';
-import type { Collider, DesignId, DoorId, MaterialDefinition, MeshGroup } from '../types.ts';
+import type { Collider, DesignId, DoorId, FanId, MaterialDefinition, MeshGroup } from '../types.ts';
 import { attachDoors } from './doors.ts';
+import { attachFans } from './fans.ts';
 import {
   fetchEmptyRoomLightmaps,
   loadedDesign,
@@ -28,6 +29,7 @@ interface MeshInfo {
   isShared: boolean;
   movable: boolean;
   door?: DoorId;
+  fan?: FanId;
 }
 
 type ModelMesh = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
@@ -51,6 +53,7 @@ interface Home {
 
 const SHARED_BATHROOM = { left: 850, top: 853, right: 1068, bottom: 1190 };
 const DOOR_TAG = 'door-';
+const FAN_TAG = 'fan-';
 const RENDER_ORDER: Record<string, number | undefined> = { sheer: 1, glass: 2 };
 
 const emptyHome = (): Home => ({
@@ -86,20 +89,23 @@ function groupOf(node: THREE.Object3D): MeshGroup {
   return groupOf(node.parent);
 }
 
-// Model materials are named "material|room|tags"; tags mark kitchen units, shared bathroom parts and doors.
+const nameInTag = (tags: string[], prefix: string) =>
+  tags.find((tag) => tag.startsWith(prefix))?.slice(prefix.length);
+
+// Model materials are named "material|room|tags"; tags mark kitchen units, shared bathroom parts, doors and fans.
 function describeMesh(source: ModelMesh): MeshInfo {
   const [name, room, ...tags] = source.material.name.split('|');
   const isKitchen = tags.includes('kit');
   const sharedGroup = (['fixed', 'loose'] as const).find((group) => tags.includes(group));
   const group = sharedGroup ?? groupOf(source);
-  const doorTag = tags.find((tag) => tag.startsWith(DOOR_TAG));
   return {
     name,
     room,
     group,
     isShared: Boolean(sharedGroup),
     movable: isKitchen || group === 'loose',
-    door: doorTag?.slice(DOOR_TAG.length) as DoorId | undefined,
+    door: nameInTag(tags, DOOR_TAG) as DoorId | undefined,
+    fan: nameInTag(tags, FAN_TAG) as FanId | undefined,
   };
 }
 
@@ -187,6 +193,7 @@ export async function showDesign(id: DesignId) {
   scene.remove(...home.parts.all);
   Object.assign(home, built);
   attachDoors(loadedDesign(id).doors, home.parts.all);
+  attachFans(loadedDesign(id).fans, home.parts.all);
   scene.add(...home.parts.all);
   state.design = id;
   updateLightmaps();

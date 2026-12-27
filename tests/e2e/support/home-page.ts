@@ -12,6 +12,7 @@ const PANEL_BUTTONS: Record<string, string | undefined> = {
   'furniture-switch': 'more-button',
   'doors-switch': 'more-button',
   'movie-switch': 'more-button',
+  'fans-switch': 'more-button',
   'map-switch': 'more-button',
   'measure-button': 'more-button',
   'about-button': 'more-button',

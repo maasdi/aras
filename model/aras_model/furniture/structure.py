@@ -341,20 +341,28 @@ def ceiling_lamps():
         downlight(plan_x(x), plan_y(y), ENTRY_CEILING, 17, color=(1, 0.89, 0.76))
 
 
-def smoke_detectors_and_switches():
+def _sprinkler(position, rotation=None):
+    profile = [(0, 0), (0.04, 0), (0.04, -0.005), (0.012, -0.01), (0.012, -0.035), (0, -0.035)]
+    revolve(profile, position, "chrome", 16, rotation=rotation)
+
+
+def sprinklers():
     for left, top, z in (
-        (440, 600, LIVING_CEILING),
         (620, 1300, ENTRY_CEILING),
+        (790, 1265, ENTRY_CEILING),
         (930, 772, ENTRY_CEILING),
-        (1200, 640, 2.85),
-        (900, 440, 2.845),
+        (1395, 715, LIVING_CEILING),
     ):
-        revolve(
-            [(0, 0), (0.04, 0), (0.04, -0.005), (0.012, -0.01), (0.012, -0.035), (0, -0.035)],
-            (plan_x(left), plan_y(top), z),
-            "chrome",
-            16,
-        )
+        _sprinkler((plan_x(left), plan_y(top), z))
+    facing_east = Matrix.Rotation(-pi / 2, 4, "Y")
+    facing_north = Matrix.Rotation(pi / 2, 4, "X")
+    _sprinkler((plan_x(743) + 0.28, plan_y(330), 2.735), facing_east)
+    _sprinkler((plan_x(1080), plan_y(335), 2.68), facing_east)
+    _sprinkler((plan_x(1080), plan_y(690), 2.68), facing_east)
+    _sprinkler((plan_x(705), plan_y(1165), 2.75), facing_north)
+
+
+def switches():
     switch(plan_x(1080), plan_y(845), 1.25, 1, 0, 0.16)
     switch(plan_x(1050), plan_y(880), 1.25, -1, 0)
     switch(plan_x(870), plan_y(843), 1.25, 0, 1, 0.09)

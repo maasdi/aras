@@ -10,6 +10,7 @@ import type {
   Collider,
   DesignId,
   DoorDefinition,
+  FanDefinition,
   LightmapPair,
   MaterialDefinition,
   Rgb,
@@ -27,6 +28,7 @@ export interface LoadedModel {
   materials: Record<string, MaterialDefinition>;
   colliders: Collider[];
   doors: DoorDefinition[];
+  fans: FanDefinition[];
 }
 
 export interface LoadedBathroom extends LoadedModel {
@@ -81,11 +83,11 @@ async function loadModel(folder: string): Promise<LoadedModel> {
     const file = await download(`${folder}/home.glb`);
     return modelLoader.parseAsync(await file.arrayBuffer(), '');
   };
-  const [{ scene }, { mats, col, doors }] = await Promise.all([
+  const [{ scene }, { mats, col, doors, fans }] = await Promise.all([
     loadScene(),
     downloadJson<SceneFile>(`${folder}/scene.json`),
   ]);
-  return { model: scene, materials: mats, colliders: col, doors };
+  return { model: scene, materials: mats, colliders: col, doors, fans };
 }
 
 async function loadMovie(path?: string) {

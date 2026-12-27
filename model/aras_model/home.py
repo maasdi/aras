@@ -4,6 +4,7 @@ import random
 
 from .furniture import (
     balcony,
+    ceiling_fans,
     dining,
     entrance,
     kitchen,
@@ -56,7 +57,8 @@ def _build_fixed_parts():
     second_bathroom.second_bathroom()
     structure.air_conditioners()
     structure.ceiling_lamps()
-    structure.smoke_detectors_and_switches()
+    structure.sprinklers()
+    structure.switches()
 
 
 def _furnish_show_unit():
@@ -83,6 +85,7 @@ def _furnish_walnut_cafe():
     dining.walnut_dining()
     kitchen.bar_table()
     kitchen.cooking_corner()
+    ceiling_fans.ceiling_fans()
 
 
 def _furnish():

@@ -41,6 +41,11 @@
   #room-list {
     grid-template-columns: repeat(3, 1fr);
   }
+  #more-panel:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 8px;
+  }
   #compass span,
   #card-number,
   #card-note {

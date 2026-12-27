@@ -1,4 +1,5 @@
 import { DEFAULT_DESIGN } from './config/designs.ts';
+import { prefersReducedMotion } from './config/quality.ts';
 import type { DesignId, Mode, OutsideMode } from './types.ts';
 
 export interface AppState {
@@ -9,6 +10,7 @@ export interface AppState {
   lampsOn: boolean;
   furnitureIn: boolean;
   movieOn: boolean;
+  fansOn: boolean;
   measuring: boolean;
 }
 
@@ -20,6 +22,7 @@ export const state: AppState = {
   lampsOn: true,
   furnitureIn: true,
   movieOn: true,
+  fansOn: !prefersReducedMotion,
   measuring: false,
 };
 

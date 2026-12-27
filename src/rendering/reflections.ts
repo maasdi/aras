@@ -60,6 +60,11 @@ export function turnReflectionsOff() {
   for (const reflection of allReflections()) reflection.setActive(false);
 }
 
+export const activeMirrorCameras = () =>
+  Object.values(mirrorReflections)
+    .filter(({ isActive }) => isActive)
+    .map((reflection) => reflection.camera);
+
 function renderWithout(meshes: THREE.Mesh[], reflection: PlanarReflection) {
   for (const mesh of meshes) mesh.visible = false;
   const rendered = reflection.render(camera);

@@ -36,6 +36,7 @@ def add_mesh(mesh, material, grain="z", smooth=40, rotation=None, position=None,
     item["group"] = home.group
     item["is_kitchen"] = home.in_kitchen
     item["door"] = home.current_door
+    item["fan"] = home.current_fan
     bpy.context.scene.collection.objects.link(item)
     home.meshes.append(item)
     return item

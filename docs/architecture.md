@@ -65,6 +65,9 @@ A tag such as `door-bed2` marks the parts of a door. Doors are modelled open. `s
 one turns or slides to close, and `src/scene/doors.ts` moves them. Their light is worked out half open
 and without shadows, because a door that moves away must not leave its shadow on the wall.
 
+Tags such as `fan-living` mark the blades of a ceiling fan, which `src/scene/fans.ts` turns. They cast no
+shadows for the same reason.
+
 `movie.webp` in the Walnut Café is a finished picture that the model tool does not make.
 
 `phone/` holds smaller copies of large pictures. Phones download these instead, and the model tool makes
@@ -91,6 +94,7 @@ There is nothing to remember when publishing: `npm run deploy` takes care of the
 | Change a room's name, size or text | `src/config/rooms.ts`                                  |
 | Rename a design                    | `src/config/designs.ts`                                |
 | Change a colour or surface         | `materials.py`, then build the design                  |
+| Add or move a ceiling fan          | `ceiling_fans.py`, then build the design               |
 | Add or change a door               | `doors()` in `furniture/structure.py`, then build all  |
 | Move or change furniture           | the room's file in `furniture/`, then build the design |
 | Change the second bathroom         | `furniture/second_bathroom.py`, then build `bathroom`  |

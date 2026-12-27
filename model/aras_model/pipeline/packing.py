@@ -13,6 +13,7 @@ STRETCHED_RUGS = ("rugl", "rugm", "rugb")
 CHART_MARGINS = {"fixed": 0.0018, "loose": 0.0011}
 KITCHEN_TAG = "kit"
 DOOR_TAG = "door-"
+FAN_TAG = "fan-"
 LIGHTS_FILE = "lights.json"
 BATHROOM_CEILING_MARGIN = 5
 
@@ -69,13 +70,24 @@ def _room_of(item, face):
 
 def tags_of(item):
     kitchen = (KITCHEN_TAG,) if item["is_kitchen"] else ()
-    return (*kitchen, DOOR_TAG + item["door"]) if item["door"] else kitchen
+    door = (DOOR_TAG + item["door"],) if item["door"] else ()
+    fan = (FAN_TAG + item["fan"],) if item["fan"] else ()
+    return (*kitchen, *door, *fan)
+
+
+def _name_in(material_name, tag):
+    last_tag = material_name.split("|")[-1]
+    return last_tag.removeprefix(tag) if last_tag.startswith(tag) else None
 
 
 def door_in(material_name):
     """The door that a tagged material moves with, if any."""
-    last_tag = material_name.split("|")[-1]
-    return last_tag.removeprefix(DOOR_TAG) if last_tag.startswith(DOOR_TAG) else None
+    return _name_in(material_name, DOOR_TAG)
+
+
+def fan_in(material_name):
+    """The fan that a tagged material turns with, if any."""
+    return _name_in(material_name, FAN_TAG)
 
 
 def _tag_materials(item):
@@ -112,6 +124,7 @@ def save_scene(folder, materials, home, colliders=None):
         "mats": {name: material.for_website() for name, material in materials.items()},
         "col": home.colliders if colliders is None else colliders,
         "doors": [door.as_dict() for door in home.doors],
+        "fans": [fan.as_dict() for fan in home.fans],
     }
     (folder / "scene.json").write_text(json.dumps(scene))
 

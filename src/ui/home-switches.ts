@@ -8,6 +8,7 @@ import { wake } from '../rendering/frame-loop.ts';
 import { updateSize } from '../rendering/viewport.ts';
 import { captureZoneReflections } from '../rendering/zone-reflections.ts';
 import { areAllDoorsOpen, setAllDoorsClosed, whenDoorsChange } from '../scene/doors.ts';
+import { areFansAvailable } from '../scene/fans.ts';
 import {
   areEmptyRoomsReady,
   fetchDayView,
@@ -55,10 +56,16 @@ export function refreshMovie() {
   setPressed('movie-switch', state.movieOn);
 }
 
+export function refreshFanSwitch() {
+  byId('fans-switch').hidden = !areFansAvailable();
+  setPressed('fans-switch', state.fansOn);
+}
+
 function refreshHome() {
   rebuildWalkGrid();
   updateFurniture();
   refreshMovie();
+  refreshFanSwitch();
   stepOutOfFurniture();
   resetMeasurement();
   relight();
@@ -171,6 +178,12 @@ function toggleMovie() {
   wake();
 }
 
+function toggleFans() {
+  state.fansOn = !state.fansOn;
+  refreshFanSwitch();
+  wake();
+}
+
 function changeTime() {
   const slider = byId<HTMLInputElement>('time-slider');
   state.hour = Number(slider.value);
@@ -193,4 +206,5 @@ export function setUpHomeSwitches() {
   byId('doors-switch').onclick = () => setAllDoorsClosed(areAllDoorsOpen());
   whenDoorsChange(showDoorSwitch);
   byId('movie-switch').onclick = toggleMovie;
+  byId('fans-switch').onclick = toggleFans;
 }

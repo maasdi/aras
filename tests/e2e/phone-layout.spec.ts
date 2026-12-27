@@ -81,6 +81,7 @@ test.describe('phone held sideways', () => {
   test.use(SIDEWAYS_PHONE);
 
   test('every menu fits without scrolling', async ({ home }) => {
+    await home.chooseDesign('walnut-cafe');
     await home.press('walk-button');
     for (const menu of ['design', 'rooms', 'light', 'more']) {
       await home.press(`${menu}-button`);

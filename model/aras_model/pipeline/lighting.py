@@ -12,7 +12,7 @@ from scipy.ndimage import distance_transform_edt
 from ..plan import plan_x, plan_y
 from ..scene import Door, Light
 from .meshes import LIGHTMAP_UV, TEXTURE_UV, delete_faces, editing, select_only
-from .packing import KITCHEN_TAG, LIGHTS_FILE, door_in, mesh_name
+from .packing import KITCHEN_TAG, LIGHTS_FILE, door_in, fan_in, mesh_name
 
 DAY = "day"
 LAMPS = "lamps"
@@ -126,24 +126,31 @@ def _set_up_renderer(samples):
     cycles.use_light_tree = True
 
 
+def _take_out(item, belongs):
+    """Moves the faces whose material `belongs` into their own mesh, which casts no shadows."""
+    names = [material.name for material in item.data.materials]
+    taken = item.copy()
+    taken.data = item.data.copy()
+    bpy.context.scene.collection.objects.link(taken)
+    delete_faces(taken.data, lambda face: not belongs(names[face.material_index]))
+    delete_faces(item.data, lambda face: belongs(names[face.material_index]))
+    taken.visible_diffuse = taken.visible_glossy = taken.visible_shadow = False
+    return taken
+
+
 def take_out_doors(item, folder):
     """Moves the doors into their own mesh, half open, where they cast no shadows.
 
     Visitors can move them, so no door may leave its shadow on a wall, and both sides need light.
     """
     names = [material.name for material in item.data.materials]
-    doors = item.copy()
-    doors.data = item.data.copy()
-    bpy.context.scene.collection.objects.link(doors)
-    delete_faces(doors.data, lambda face: not door_in(names[face.material_index]))
-    delete_faces(item.data, lambda face: door_in(names[face.material_index]))
+    doors = _take_out(item, door_in)
     settings = json.loads((folder / "scene.json").read_text())["doors"]
     half_closed = {door["name"]: Door(**door).matrix(0.5) for door in settings}
     with editing(doors.data) as edited:
         for vertex in edited.verts:
             name = door_in(names[vertex.link_faces[0].material_index])
             vertex.co = half_closed[name] @ vertex.co
-    doors.visible_diffuse = doors.visible_glossy = doors.visible_shadow = False
     return doors
 
 
@@ -196,15 +203,17 @@ def bake_home(folder, target, time, quality):
     for group in ("fixed", "loose"):
         items[mesh_name(group, is_baked=False)].hide_render = True
     fixed, loose = (items[mesh_name(group, is_baked=True)] for group in ("fixed", "loose"))
+    blades = _take_out(loose, fan_in)
     if target == "empty":
-        loose.hide_render = True
+        loose.hide_render = blades.hide_render = True
         lamps = [lamp for lamp in lamps if not lamp.is_loose and not lamp.is_kitchen]
         names = [material.name for material in fixed.data.materials]
         delete_faces(fixed.data, lambda face: is_kitchen_material(names[face.material_index]))
     doors = take_out_doors(fixed, folder)
     light_scene(time, lamps)
+    parts = (loose, blades) if target == "loose" else (fixed, doors)
     bake(
-        (loose,) if target == "loose" else (fixed, doors),
+        [part for part in parts if part.data.polygons],
         quality,
         raw_light_path(folder, target, time),
     )

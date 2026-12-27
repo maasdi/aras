@@ -32,6 +32,10 @@ export class PlanarReflection {
     this.scale = scale;
   }
 
+  get isActive() {
+    return this.uniforms.uPlanarOn.value === 1;
+  }
+
   setActive(active: boolean) {
     this.uniforms.uPlanarOn.value = active ? 1 : 0;
   }

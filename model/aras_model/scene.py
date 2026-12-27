@@ -52,6 +52,17 @@ class Door:
 
 
 @dataclass
+class Fan:
+    """A ceiling fan, whose blades turn around `centre`."""
+
+    name: str
+    centre: tuple
+    radius: float
+
+    as_dict = asdict
+
+
+@dataclass
 class HomeScene:
     design: str = ""
     group: str = FIXED
@@ -61,6 +72,8 @@ class HomeScene:
     colliders: list = field(default_factory=list)
     doors: list = field(default_factory=list)
     current_door: str = ""
+    fans: list = field(default_factory=list)
+    current_fan: str = ""
     material_swaps: dict = field(default_factory=dict)
 
     def start(self, design):
@@ -86,6 +99,14 @@ class HomeScene:
         self.current_door = door.name
         yield
         self.current_door = ""
+
+    @contextmanager
+    def spinning(self, fan):
+        """Everything made here turns with the fan."""
+        self.fans.append(fan)
+        self.current_fan = fan.name
+        yield
+        self.current_fan = ""
 
     @contextmanager
     def materials(self, **swaps):
