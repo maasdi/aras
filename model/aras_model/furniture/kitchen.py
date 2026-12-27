@@ -20,7 +20,7 @@ from ..geometry import (
 )
 from ..plan import plan_x, plan_y
 from ..scene import add_collider, home, point_light, strip_light
-from .decor import branches, bulb, low_plant, seat_placement
+from .decor import bulb, low_plant, seat_placement
 
 BACK = plan_y(1499)
 FRONT = plan_y(1405)
@@ -504,13 +504,6 @@ def bar_table():
         "darkwood",
         36,
     )
-    revolve(
-        [(0, 0), (0.04, 0), (0.075, 0.06), (0.07, 0.12), (0.04, 0.15), (0, 0.13)],
-        (tray_x - 0.05, tray_y + 0.04, 0.91),
-        "pot",
-        26,
-    )
-    branches(tray_x - 0.05, tray_y + 0.04, 1.03, 0.22, 7, 0.15, 0.05, 30)
     for dx, dy, height in ((0.07, 0.05, 0.08), (0.09, -0.04, 0.055)):
         revolve(
             [(0, 0), (0.03, 0), (0.03, height), (0, height)],

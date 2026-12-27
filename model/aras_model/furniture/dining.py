@@ -18,7 +18,7 @@ from ..geometry import (
 )
 from ..plan import plan_x, plan_y
 from ..scene import add_collider, point_light, strip_light
-from .decor import branches, bulb, picture_frame, seat_placement, trailing_plant, vase, wall_shelf
+from .decor import bulb, picture_frame, seat_placement, trailing_plant, vase, wall_shelf
 
 CEILING = 2.85
 TABLE_RADIUS = 0.60
@@ -319,13 +319,6 @@ def _cafe_table(x, y):
             angle + pi / 2 + random.uniform(-0.06, 0.06),
         )
     add_collider(x - 0.82, y - 0.82, x + 0.82, y + 0.82)
-    revolve(
-        [(0, 0), (0.05, 0), (0.1, 0.07), (0.09, 0.15), (0.05, 0.19), (0.055, 0.21), (0, 0.17)],
-        (x, y, 0.745),
-        "pot",
-        30,
-    )
-    branches(x, y, 0.93, 0.34, 8, 0.22, 0.05, 32)
 
 
 def _cafe_pendant(x, y):

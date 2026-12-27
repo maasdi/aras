@@ -28,7 +28,7 @@ from ..geometry import (
 )
 from ..plan import plan_x, plan_y
 from ..scene import add_collider, home, point_light, strip_light
-from .decor import branches, seat_placement, switch, trailing_plant, vase
+from .decor import seat_placement, switch, trailing_plant, vase
 
 WEST = plan_x(301)
 EAST = plan_x(719)
@@ -580,23 +580,6 @@ def _walnut_coffee_table(x, y):
     extrude(pebble_outline(x, y, 0.335, 0.54), 0.345, 0.4, "darkwood", 0.018, 4)
     extrude(pebble_outline(x, y + 0.03, 0.2, 0.31), 0.016, 0.35, "darkwood", 0.02, 3)
     add_collider(x - 0.36, y - 0.56, x + 0.36, y + 0.56)
-    revolve(
-        [
-            (0, 0),
-            (0.05, 0),
-            (0.09, 0.06),
-            (0.092, 0.11),
-            (0.06, 0.165),
-            (0.052, 0.19),
-            (0.044, 0.19),
-            (0, 0.15),
-        ],
-        (x + 0.02, y + 0.22, 0.4),
-        "dome",
-        30,
-    )
-    branches(x + 0.02, y + 0.22, 0.57, 0.24, 10, 0.17, 0.038, 46)
-    florets((x + 0.02, y + 0.22, 0.74), 0.15, 34, 0.016, "creamb", 0.6)
     extrude(rounded_rect(x - 0.19, y - 0.12, x + 0.03, y + 0.1, 0.004), 0.4, 0.424, "book", 0.002)
     extrude(
         rounded_rect(x - 0.17, y - 0.1, x + 0.02, y + 0.09, 0.004), 0.424, 0.444, "greyfab", 0.002
