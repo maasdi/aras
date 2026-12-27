@@ -24,17 +24,17 @@ const savedFiles = (page: Page) =>
     return (await files.keys()).map(({ url }) => url);
   });
 
+const isSaved = async (page: Page, file: string) =>
+  (await savedFiles(page)).some((url) => url.includes(file));
+
 async function waitUntilSaved(page: Page) {
   await expect
     .poll(async () => (await savedFiles(page)).filter((url) => url.includes('/empty-')).length, {
       timeout: SAVING_TIMEOUT,
     })
     .toBe(6);
-  await expect
-    .poll(async () => (await savedFiles(page)).some((url) => url.includes('weave.webp')), {
-      timeout: SAVING_TIMEOUT,
-    })
-    .toBe(true);
+  for (const file of ['weave.webp', 'walnut-cafe/movie.webp', 'walnut-cafe/scene.json'])
+    await expect.poll(() => isSaved(page, file), { timeout: SAVING_TIMEOUT }).toBe(true);
 }
 
 const publish = (context: BrowserContext, version: string) =>
@@ -70,11 +70,7 @@ test('data saver keeps only the files already used', async ({ home, page }) => {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   await home.open();
-  await expect
-    .poll(async () => (await savedFiles(page)).some((url) => url.includes('weave.webp')), {
-      timeout: SAVING_TIMEOUT,
-    })
-    .toBe(true);
+  await expect.poll(() => isSaved(page, 'weave.webp'), { timeout: SAVING_TIMEOUT }).toBe(true);
   await page.waitForTimeout(3000);
   expect(requests.filter((url) => url.includes('walnut-cafe'))).toEqual([]);
 });
