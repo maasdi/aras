@@ -94,6 +94,7 @@ MATERIALS = {
     "ceramic": Material((246, 245, 242), 0.08),
     "chrome": Material((210, 212, 214), 0.12, metal=1),
     "steel": Material((170, 170, 172), 0.3, metal=1),
+    "nozzle": Material((112, 112, 114), 0.6, kind="probe"),
     "gold": Material((196, 156, 92), 0.25, metal=1),
     "kick": Material((104, 84, 66), 0.5),
     "mirror": Material((235, 238, 238), 0.02, metal=1, kind="mirror"),

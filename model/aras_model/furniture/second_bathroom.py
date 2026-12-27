@@ -3,12 +3,13 @@
 import math
 from math import pi
 
-from mathutils import Matrix
+from mathutils import Vector
 
-from ..geometry import box, cylinder, extrude, loft, path_through, revolve, rounded_rect, tube
+from ..geometry import box, cylinder, extrude, loft, revolve, rounded_rect, tube
 from ..plan import plan_x, plan_y
 from ..scene import add_collider, strip_light
 from .main_bathroom import toilet
+from .showers import ShowerWall, hand_shower_set
 
 EAST = plan_x(1057)
 SHOWER_WALL = plan_x(1030)
@@ -144,72 +145,6 @@ def _shower_screen():
         )
 
 
-def _shower_heater(y):
-    extrude(
-        [
-            (px, y + py)
-            for px, py in rounded_rect(SHOWER_WALL - 0.095, -0.1, SHOWER_WALL, 0.1, 0.035)
-        ],
-        1.34,
-        1.74,
-        "black",
-        0.02,
-        4,
-    )
-    revolve(
-        [(0, 0.006), (0.03, 0.006), (0.032, 0)],
-        (0, 0, 0),
-        "steel",
-        24,
-        rotation=Matrix.Translation((SHOWER_WALL - 0.095, y, 1.45))
-        @ Matrix.Rotation(-pi / 2, 4, "Y"),
-    )
-    box(SHOWER_WALL - 0.0965, y - 0.035, 1.66, SHOWER_WALL - 0.094, y + 0.035, 1.675, "steel", 0)
-
-
-def _shower_rail(y, x):
-    tube([(x, y, 1.2), (x, y, 1.92)], 0.011, "black", 14)
-    for z in (1.21, 1.9):
-        box(
-            SHOWER_WALL - 0.066,
-            y - 0.017,
-            z - 0.02,
-            SHOWER_WALL,
-            y + 0.017,
-            z + 0.02,
-            "black",
-            0.005,
-        )
-    box(x - 0.03, y - 0.022, 1.7, x + 0.02, y + 0.022, 1.76, "black", 0.006)
-    tube([(x - 0.02, y, 1.66), (x - 0.055, y, 1.74), (x - 0.17, y, 1.86)], 0.013, "black", 14)
-    revolve(
-        [(0, 0.014), (0.04, 0.012), (0.056, 0.002), (0.056, -0.008), (0, -0.008)],
-        (0, 0, 0),
-        "black",
-        28,
-        rotation=Matrix.Translation((x - 0.185, y, 1.868)) @ Matrix.Rotation(-0.75, 4, "Y"),
-    )
-
-
-def _shower_hose(heater_y, rail_y, x):
-    wall = SHOWER_WALL
-    points = [
-        (wall - 0.05, heater_y - 0.03, 1.34),
-        (wall - 0.06, heater_y - 0.04, 1.15),
-        (wall - 0.08, heater_y - 0.09, 0.98),
-        (wall - 0.085, (heater_y + rail_y) / 2, 0.93),
-        (wall - 0.085, rail_y + 0.06, 1.0),
-        (wall - 0.085, rail_y + 0.01, 1.25),
-        (wall - 0.08, rail_y, 1.5),
-        (x - 0.02, rail_y, 1.66),
-    ]
-    tube(path_through(points), 0.0065, "black", 10)
-    y = heater_y + 0.03
-    tube([(wall, y, 0.92), (wall - 0.05, y, 0.92)], 0.014, "chrome", 14)
-    box(wall - 0.075, y - 0.018, 0.905, wall - 0.05, y + 0.018, 0.935, "chrome", 0.006)
-    tube([(wall - 0.03, y, 0.93), (wall - 0.04, y, 1.34)], 0.005, "chrome")
-
-
 def _drain_and_hatch():
     x, y = plan_x(1005), SHOWER_SCREEN - 0.24
     extrude(rounded_rect(x - 0.06, y - 0.06, x + 0.06, y + 0.06, 0.004), 0, 0.003, "steel", 0)
@@ -236,10 +171,9 @@ def second_bathroom():
     _mirror()
     _toilet_and_spray()
     _shower_screen()
-    heater_y, rail_y, rail_x = SHOWER_SCREEN - 0.2, SHOWER_SCREEN - 0.5, SHOWER_WALL - 0.055
-    _shower_heater(heater_y)
-    _shower_rail(rail_y, rail_x)
-    _shower_hose(heater_y, rail_y, rail_x)
+    corner = Vector((SHOWER_WALL, SHOWER_SCREEN, 0))
+    wall = ShowerWall(corner, Vector((0, -1, 0)), Vector((-1, 0, 0)))
+    hand_shower_set(wall, heater=0.2, rail=0.5)
     _drain_and_hatch()
 
 

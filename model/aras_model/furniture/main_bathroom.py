@@ -1,18 +1,21 @@
-"""The bathroom of the main bedroom, and the toilet, basin and shower shapes."""
+"""The bathroom of the main bedroom, and the toilet and basin shapes."""
 
 import itertools
 import math
 from math import pi
 
 import bmesh
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from ..geometry import add_mesh, box, extrude, extruded_mesh, revolve, rounded_rect, tube
 from ..plan import plan_x, plan_y
 from ..scene import add_collider, strip_light
 from .decor import low_plant
+from .showers import ShowerWall, rain_shower_set
 
 SOUTH = plan_y(1181)
+SHOWER_DOOR_WIDTH = 0.7
+SHOWER_DOOR_ANGLE = -0.24
 
 
 def toilet(x, wall_y, angle=0):
@@ -99,43 +102,6 @@ def _washbasin(x, y, z):
     tube([(x, back, z + 0.24), (x, back - 0.05, z + 0.27)], 0.007, "chrome")
 
 
-def _shower(x, y, z=2.05):
-    pipe = y + 0.05
-    tube(
-        [(x, pipe, 0.95), (x, pipe, z)]
-        + [
-            (x, y + (0.05 + 0.12 * (1 - math.cos(t))), z + 0.12 * math.sin(t))
-            for t in (0.4, 0.8, 1.2, 1.57)
-        ]
-        + [(x, y + 0.42, z + 0.12)],
-        0.01,
-        "chrome",
-    )
-    revolve(
-        [(0, 0.02), (0.02, 0.02), (0.115, 0.004), (0.115, -0.004), (0, -0.004)],
-        (x, y + 0.42, z + 0.08),
-        "chrome",
-        28,
-    )
-    tube([(x, pipe, 1.62), (x, y + 0.17, 1.72)], 0.012, "black")
-    revolve([(0, 0.015), (0.05, 0.01), (0.05, -0.01), (0, -0.01)], (x, y + 0.18, 1.72), "black", 20)
-    hose = [
-        (x, y + (0.05 + 0.1 * math.sin(pi * i / 12)), 1.6 - 0.75 * math.sin(pi * i / 12 * 0.95))
-        for i in range(13)
-    ]
-    tube(hose, 0.007, "black")
-    tube([(x + 0.12, pipe, 1.0), (x - 0.12, pipe, 1.0)], 0.022, "chrome", 12)
-    heater = x + 0.33
-    extrude(
-        [(heater + along, out) for along, out in rounded_rect(-0.09, y, 0.09, y + 0.09, 0.03)],
-        1.18,
-        1.55,
-        "black",
-        0.012,
-        3,
-    )
-
-
 def _vanity():
     x0, x1 = plan_x(1080), plan_x(1184)
     box(x0, SOUTH, 0.78, x1, SOUTH + 0.5, 0.86, "granite", 0.004)
@@ -154,20 +120,62 @@ def _shower_screen(x, y0, y1):
     box(x - 0.005, y0, 0.01, x + 0.005, y0 + 0.62, 2.05, "glass", 0, smooth=0)
     box(x - 0.015, y0, 2.05, x + 0.015, y1, 2.085, "chrome", 0.003)
     add_collider(x - 0.03, y0, x + 0.03, y0 + 0.62)
-    box(
-        0,
-        -0.005,
-        0.02,
-        0.66,
-        0.005,
-        2.04,
-        "glass",
-        0,
-        smooth=0,
-        rotation=pi * 0.82,
-        position=(x, y1 - 0.02, 0),
-    )
+    for z in (0.42, 1.02, 1.72):
+        box(x - 0.011, y0, z, x + 0.011, y0 + 0.035, z + 0.05, "chrome", 0.003)
     box(x - 0.02, y0, 0, x + 0.02, y1, 0.012, "palefloor", 0.004)
+    _shower_door(x, y1)
+
+
+def _shower_door(x, wall_y):
+    """Hinged on the wall and opened into the shower."""
+    placed = {"rotation": SHOWER_DOOR_ANGLE, "position": (x, wall_y - 0.025, 0)}
+    glass = 0.005
+    box(0.012, -glass, 0.02, SHOWER_DOOR_WIDTH, glass, 2.04, "glass", 0, smooth=0, **placed)
+    for z in (0.22, 1.72):
+        box(0.006, -0.013, z, 0.066, 0.013, z + 0.09, "chrome", 0.003, **placed)
+        box(x - 0.027, wall_y - 0.008, z, x + 0.027, wall_y, z + 0.09, "chrome", 0.003)
+        tube([(x, wall_y - 0.022, z), (x, wall_y - 0.022, z + 0.09)], 0.011, "chrome", 14)
+        box(x - 0.012, wall_y - 0.024, z + 0.02, x + 0.012, wall_y, z + 0.07, "chrome", 0.002)
+    bolt, low, high, far = SHOWER_DOOR_WIDTH - 0.07, 1.0, 1.24, 0.2
+    pull = _rounded_handle((bolt, high), (bolt, low))
+    towel_bar = _rounded_handle((bolt, low), (far, low))
+    for side, handle in ((1, pull), (-1, towel_bar)):
+        points = [(along, side * (glass + out), z) for along, out, z in handle]
+        tube(points, 0.0095, "chrome", 14, **placed)
+        for along, _, z in (points[0], points[-1]):
+            turned = Matrix.Translation((along, side * glass, z)) @ Matrix.Rotation(
+                -side * pi / 2, 4, "X"
+            )
+            matrix = (
+                Matrix.Translation(placed["position"])
+                @ Matrix.Rotation(SHOWER_DOOR_ANGLE, 4, "Z")
+                @ turned
+            )
+            washer = [(0, 0), (0.015, 0), (0.015, 0.004), (0, 0.004)]
+            revolve(washer, (0, 0, 0), "chrome", 20, rotation=matrix)
+
+
+def _rounded_handle(start, end, reach=0.05, corner=0.018):
+    """A bar held away from the glass, as (along the door, out from it, height) points."""
+    length = math.dist(start, end)
+    turns = [pi / 2 * i / 5 for i in range(6)]
+    bends = [
+        (corner * (1 - math.cos(turn)), reach - corner + corner * math.sin(turn)) for turn in turns
+    ]
+    profile = [
+        (0, 0),
+        *bends,
+        *((length - along, out) for along, out in reversed(bends)),
+        (length, 0),
+    ]
+    return [
+        (
+            start[0] + (end[0] - start[0]) * along / length,
+            out,
+            start[1] + (end[1] - start[1]) * along / length,
+        )
+        for along, out in profile
+    ]
 
 
 def main_bathroom():
@@ -185,7 +193,9 @@ def main_bathroom():
         "steel",
         0,
     )
-    _shower(plan_x(1345), shower_wall)
+    glass = plan_x(1304)
+    wall = ShowerWall(Vector((glass, shower_wall, 0)), Vector((1, 0, 0)), Vector((0, 1, 0)))
+    rain_shower_set(wall, heater=0.21, pipe=0.5)
     tube([(plan_x(1300), SOUTH + 0.1, 0.7), (plan_x(1290), SOUTH + 0.1, 0.7)], 0.012, "chrome")
 
 

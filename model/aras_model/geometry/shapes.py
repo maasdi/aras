@@ -180,6 +180,16 @@ def cylinder(x, y, z0, z1, radius, material, segments=20, **options):
     return revolve(profile, (x, y, 0), material, segments, **options)
 
 
+def cone_mesh(radius, height, segments):
+    mesh = bmesh.new()
+    tip = mesh.verts.new((0, 0, height))
+    angles = [2 * math.pi * i / segments for i in range(segments)]
+    ring = [mesh.verts.new((radius * math.cos(a), radius * math.sin(a), 0)) for a in angles]
+    for start, end in zip(ring, [*ring[1:], ring[0]]):
+        mesh.faces.new((start, end, tip))
+    return mesh
+
+
 def tube(points, radius, material, segments=8, **options):
     points = [Vector(point) for point in points]
     mesh = bmesh.new()
