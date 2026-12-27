@@ -1,5 +1,7 @@
 import { Matrix4, type Vector3 } from 'three';
 import { prefersReducedMotion } from '../config/quality.ts';
+import { rememberChoice } from '../saved-choices.ts';
+import { doorsClosedAtStart } from '../state.ts';
 import type { DoorDefinition, DoorId } from '../types.ts';
 import type { HomeMesh } from './home.ts';
 
@@ -19,7 +21,9 @@ interface DoorPosition {
 }
 
 let doors: Door[] = [];
-const positions = new Map<DoorId, DoorPosition>();
+const positions = new Map<DoorId, DoorPosition>(
+  doorsClosedAtStart.map((id) => [id, { isClosed: true, closedShare: 1 }]),
+);
 const openPlaces = new WeakMap<HomeMesh, Matrix4>();
 let onDoorChange = () => {};
 
@@ -72,10 +76,13 @@ export function whenDoorsChange(listener: () => void) {
 export const areAllDoorsOpen = () =>
   doors.every(({ definition }) => !positionOf(definition.name).isClosed);
 
+const closedDoors = () => [...positions].filter(([, { isClosed }]) => isClosed).map(([id]) => id);
+
 function setDoorClosed(id: DoorId, isClosed: boolean) {
   const position = positionOf(id);
   if (position.isClosed === isClosed) return;
   position.isClosed = isClosed;
+  rememberChoice({ closedDoors: closedDoors() });
   onDoorChange();
 }
 

@@ -1,6 +1,7 @@
 import manifest from 'virtual:asset-manifest';
-import { DEFAULT_DESIGN, DESIGNS } from '../config/designs.ts';
+import { DESIGNS } from '../config/designs.ts';
 import { isTouch } from '../config/quality.ts';
+import { state } from '../state.ts';
 import type { Design } from '../types.ts';
 import { showProgress } from './progress.ts';
 
@@ -9,7 +10,7 @@ export const DAY_VIEW = 'surroundings/day.webp';
 
 const isEmptyRoomFile = (path: string) => path.includes('/empty-');
 const isOtherDesign = (path: string) =>
-  path.startsWith('designs/') && !path.startsWith(`${DESIGNS[DEFAULT_DESIGN].folder}/`);
+  path.startsWith('designs/') && !path.startsWith(`${DESIGNS[state.design].folder}/`);
 
 export const assetPaths = Object.keys(manifest).filter((path) => !path.startsWith(PHONE_FOLDER));
 

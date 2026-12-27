@@ -29,6 +29,7 @@
         const byId = (id) => document.getElementById(id);
         window.pageRecovery = {
           finished: false,
+          isRetry: location.search.includes(`${RETRY_FLAG}=`),
           async reload() {
             try {
               for (const name of await caches.keys()) await caches.delete(name);
@@ -45,13 +46,12 @@
           },
           retry() {
             if (this.finished) return;
-            if (location.search.includes(`${RETRY_FLAG}=`)) this.showHelp();
+            if (this.isRetry) this.showHelp();
             else this.reload();
           },
           finish() {
             this.finished = true;
-            if (location.search.includes(`${RETRY_FLAG}=`))
-              history.replaceState(null, '', location.pathname);
+            if (this.isRetry) history.replaceState(null, '', location.pathname);
           },
         };
         const isPictureOrFont = ({ target }) => target.tagName && target.tagName !== 'SCRIPT';

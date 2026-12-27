@@ -1,6 +1,5 @@
 import { Vector3 } from 'three';
 import './rendering/tone-mapping.ts';
-import { DEFAULT_DESIGN } from './config/designs.ts';
 import { prefersReducedMotion } from './config/quality.ts';
 import { ROOMS } from './config/rooms.ts';
 import { finishLoading } from './loading/progress.ts';
@@ -23,14 +22,9 @@ import { updateFurniture } from './scene/visibility.ts';
 import { outsideMode, state } from './state.ts';
 import { setUpAbout } from './ui/about.ts';
 import { byId } from './ui/dom.ts';
-import {
-  markRequestedDesign,
-  prepareDayView,
-  refreshMovie,
-  setUpHomeSwitches,
-} from './ui/home-switches.ts';
+import { prepareDayView, setUpHomeSwitches, showChoices } from './ui/home-switches.ts';
 import { setUpJoystick } from './ui/joystick.ts';
-import { drawMiniMap, toggleMiniMap } from './ui/mini-map.ts';
+import { drawMiniMap, showMiniMap, toggleMiniMap } from './ui/mini-map.ts';
 import { closePanels, setUpPanels } from './ui/panels.ts';
 import { setUpRoomButtons } from './ui/room-dots.ts';
 import { setUpTapeMeasure } from './ui/tape-measure.ts';
@@ -61,14 +55,14 @@ function setUpControls() {
 
 async function prepareHome() {
   await fetchFirstVisit();
-  await showDesign(DEFAULT_DESIGN);
+  await showDesign(state.design);
   rebuildWalkGrid();
   drawMiniMap({ onRoom: visitRoom });
+  showMiniMap();
   applyLight();
   updateFurniture();
-  refreshMovie();
+  showChoices();
   captureZoneReflections(2);
-  markRequestedDesign(DEFAULT_DESIGN);
   takeThumbnails();
 }
 

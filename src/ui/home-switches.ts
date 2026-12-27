@@ -7,6 +7,7 @@ import { draw } from '../rendering/draw.ts';
 import { wake } from '../rendering/frame-loop.ts';
 import { updateSize } from '../rendering/viewport.ts';
 import { captureZoneReflections } from '../rendering/zone-reflections.ts';
+import { rememberChoice } from '../saved-choices.ts';
 import { areAllDoorsOpen, setAllDoorsClosed, whenDoorsChange } from '../scene/doors.ts';
 import { areFansAvailable } from '../scene/fans.ts';
 import {
@@ -50,13 +51,13 @@ function relight() {
   wake();
 }
 
-export function refreshMovie() {
+function refreshMovie() {
   updateMovie();
   byId('movie-switch').hidden = !isMovieAvailable();
   setPressed('movie-switch', state.movieOn);
 }
 
-export function refreshFanSwitch() {
+function refreshFanSwitch() {
   byId('fans-switch').hidden = !areFansAvailable();
   setPressed('fans-switch', state.fansOn);
 }
@@ -71,7 +72,7 @@ function refreshHome() {
   relight();
 }
 
-export function markRequestedDesign(id: DesignId) {
+function markRequestedDesign(id: DesignId) {
   state.requestedDesign = id;
   for (const designId of DESIGN_IDS)
     byId(`design-${designId}`).setAttribute('aria-current', String(designId === id));
@@ -112,6 +113,7 @@ function chooseDesign(id: DesignId) {
       markRequestedDesign(id);
       if (!isDesignReady(id)) await fetchWithProgress(id);
       await showDesign(id);
+      rememberChoice({ design: id });
       updateSize();
       hideNotice();
       refreshHome();
@@ -135,6 +137,7 @@ function toggleFurniture() {
         hideNotice();
       }
       state.furnitureIn = !state.furnitureIn;
+      rememberChoice({ furnitureIn: state.furnitureIn });
       updateLightmaps();
       setPressed('furniture-switch', state.furnitureIn);
       refreshHome();
@@ -163,6 +166,7 @@ export async function prepareDayView() {
 
 function toggleLamps() {
   state.lampsOn = !state.lampsOn;
+  rememberChoice({ lampsOn: state.lampsOn });
   setPressed('lamps-switch', state.lampsOn);
   relight();
 }
@@ -174,24 +178,42 @@ function showDoorSwitch() {
 
 function toggleMovie() {
   state.movieOn = !state.movieOn;
+  rememberChoice({ movieOn: state.movieOn });
   refreshMovie();
   wake();
 }
 
 function toggleFans() {
   state.fansOn = !state.fansOn;
+  rememberChoice({ fansOn: state.fansOn });
   refreshFanSwitch();
   wake();
 }
 
-function changeTime() {
-  const slider = byId<HTMLInputElement>('time-slider');
-  state.hour = Number(slider.value);
+function showTime() {
   const clock = formatClock(state.hour);
   byId('clock').textContent = clock;
-  slider.setAttribute('aria-valuetext', clock);
+  byId('time-slider').setAttribute('aria-valuetext', clock);
+}
+
+function changeTime() {
+  state.hour = Number(byId<HTMLInputElement>('time-slider').value);
+  rememberChoice({ hour: state.hour });
+  showTime();
   relight();
   prepareDayView();
+}
+
+/** Sets every switch to the choices that the home opens with. */
+export function showChoices() {
+  markRequestedDesign(state.design);
+  setPressed('furniture-switch', state.furnitureIn);
+  setPressed('lamps-switch', state.lampsOn);
+  setPressed('doors-switch', areAllDoorsOpen());
+  byId<HTMLInputElement>('time-slider').value = String(state.hour);
+  showTime();
+  refreshMovie();
+  refreshFanSwitch();
 }
 
 export function setUpHomeSwitches() {

@@ -12,18 +12,19 @@ and saves the light as pictures called **lightmaps**. The website only has to sh
 
 ## The website: `src/`
 
-| Folder        | Job                                                               |
-| ------------- | ----------------------------------------------------------------- |
-| `main.ts`     | Starts everything in order                                        |
-| `state.ts`    | The choices a visitor has made: design, time, lamps, furniture    |
-| `config/`     | Facts to edit: rooms, designs, floor plan, daylight, quality      |
-| `loading/`    | Downloads, the loading screen and pictures                        |
-| `scene/`      | The home itself, the view outside, the movie, what is visible     |
-| `rendering/`  | Drawing: materials, lightmaps, reflections, frame loop            |
-| `navigation/` | Moving: turning the overview, walking, finding a way around walls |
-| `ui/`         | Buttons, panels, room cards, small map, tape measure              |
-| `updates/`    | Keeps files for the next visit and always gets the newest version |
-| `styles/`     | How the page looks                                                |
+| Folder             | Job                                                               |
+| ------------------ | ----------------------------------------------------------------- |
+| `main.ts`          | Starts everything in order                                        |
+| `state.ts`         | The choices a visitor has made: design, time, lamps, furniture    |
+| `saved-choices.ts` | Remembers those choices on the device for the next visit          |
+| `config/`          | Facts to edit: rooms, designs, floor plan, daylight, quality      |
+| `loading/`         | Downloads, the loading screen and pictures                        |
+| `scene/`           | The home itself, the view outside, the movie, what is visible     |
+| `rendering/`       | Drawing: materials, lightmaps, reflections, frame loop            |
+| `navigation/`      | Moving: turning the overview, walking, finding a way around walls |
+| `ui/`              | Buttons, panels, room cards, small map, tape measure              |
+| `updates/`         | Keeps files for the next visit and always gets the newest version |
+| `styles/`          | How the page looks                                                |
 
 ## The 3D home: `model/aras_model/`
 

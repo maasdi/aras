@@ -2,7 +2,9 @@ import type { Vector3 } from 'three';
 import { planToWorld } from '../config/plan.ts';
 import { ROOMS } from '../config/rooms.ts';
 import { toDegrees } from '../navigation/angles.ts';
+import { rememberChoice } from '../saved-choices.ts';
 import { home } from '../scene/home.ts';
+import { state } from '../state.ts';
 import type { Collider, Room, RoomId } from '../types.ts';
 import { byId } from './dom.ts';
 
@@ -41,8 +43,13 @@ export function movePositionMarker({ position, yaw }: { position: Vector3; yaw: 
   byId('map-position').setAttribute('transform', `translate(${x} ${y}) rotate(${degrees})`);
 }
 
+export function showMiniMap() {
+  byId('mini-map').hidden = !state.mapShown;
+  byId('map-switch').setAttribute('aria-pressed', String(state.mapShown));
+}
+
 export function toggleMiniMap() {
-  const isShown = byId('mini-map').hidden;
-  byId('mini-map').hidden = !isShown;
-  byId('map-switch').setAttribute('aria-pressed', String(isShown));
+  state.mapShown = !state.mapShown;
+  rememberChoice({ mapShown: state.mapShown });
+  showMiniMap();
 }

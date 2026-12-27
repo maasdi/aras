@@ -5,6 +5,7 @@ import type { PlanPointWithHeight } from './types.ts';
 declare global {
   interface Window {
     pageRecovery: {
+      isRetry: boolean;
       reload(): void;
       showHelp(): void;
       retry(): void;

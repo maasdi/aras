@@ -1,11 +1,13 @@
 import type { Group, Texture } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DEFAULT_DESIGN, DESIGNS } from '../config/designs.ts';
+import { daylightAt } from '../config/daylight.ts';
+import { DESIGNS } from '../config/designs.ts';
 import { quality } from '../config/quality.ts';
 import { DAY_VIEW, assetPaths, download, downloadJson } from '../loading/downloads.ts';
 import { loadTexture } from '../loading/textures.ts';
 import { provideTextures } from '../rendering/materials.ts';
+import { state } from '../state.ts';
 import type {
   Collider,
   DesignId,
@@ -164,7 +166,9 @@ async function fetchSurroundings() {
 let hasDayView = false;
 export const isDayViewReady = () => hasDayView;
 
-// The home opens at sunset, so the view by day can come later.
+const isDaytime = () => daylightAt(state.hour).evening < 1;
+
+// The home usually opens at sunset, so the view by day can come later.
 export async function fetchDayView() {
   setDayView(await loadTexture(DAY_VIEW, { maxSize: quality.panoramaSize, counted: false }));
   hasDayView = true;
@@ -176,7 +180,8 @@ export async function fetchFirstVisit() {
     downloadJson<Record<string, Rgb>>('textures/average-colors.json'),
     fetchSurroundings(),
     fetchBathroom(),
-    fetchDesign(DEFAULT_DESIGN),
+    fetchDesign(state.design),
+    isDaytime() && fetchDayView(),
   ]);
   provideTextures(textures, averageColors);
 }
