@@ -22,6 +22,7 @@ and saves the light as pictures called **lightmaps**. The website only has to sh
 | `rendering/`  | Drawing: materials, lightmaps, reflections, frame loop            |
 | `navigation/` | Moving: turning the overview, walking, finding a way around walls |
 | `ui/`         | Buttons, panels, room cards, small map, tape measure              |
+| `updates/`    | Keeps files for the next visit and always gets the newest version |
 | `styles/`     | How the page looks                                                |
 
 ## The 3D home: `model/aras_model/`
@@ -61,6 +62,23 @@ Materials in `home.glb` are named `material|room|tag`. The website uses the room
 reflections, and the tag to know what to hide when the furniture is taken out.
 
 `movie.webp` in the Walnut Café is a finished picture that the model tool does not make.
+
+`phone/` holds smaller copies of large pictures. Phones download these instead, and the model tool makes
+them after every build.
+
+## Fast visits and new versions
+
+After the home is on screen, `src/updates/` saves its files on the device and quietly fetches the
+other design. The next visit then needs almost no download.
+
+New versions still arrive straight away:
+
+1. Every visit asks the server for the newest page. Only without internet is the saved page used.
+2. The address of every file contains a code that changes with its content. An update therefore
+   downloads only the files that changed, and removes the old ones.
+3. A page that stays open checks now and then, and shows "New version ready. Tap to refresh".
+
+There is nothing to remember when publishing: `npm run deploy` takes care of the codes.
 
 ## Where to change what
 

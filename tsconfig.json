@@ -16,5 +16,6 @@
     "resolveJsonModule": true,
     "skipLibCheck": true
   },
+  "exclude": ["src/updates/service-worker.ts"],
   "include": ["src", "tests", "scripts", "*.config.ts"]
 }

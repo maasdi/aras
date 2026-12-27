@@ -29,7 +29,10 @@
         const byId = (id) => document.getElementById(id);
         window.pageRecovery = {
           finished: false,
-          reload() {
+          async reload() {
+            try {
+              for (const name of await caches.keys()) await caches.delete(name);
+            } catch {}
             location.replace(`${location.pathname}?${RETRY_FLAG}=${Date.now()}`);
           },
           showHelp() {
@@ -80,6 +83,7 @@
     </header>
     <div id="messages">
       <div id="notice" role="status" hidden></div>
+      <button id="new-version" class="cta" hidden>New version ready. Tap to refresh</button>
       <button id="stop-measuring" class="glass" aria-label="Stop measuring" hidden>Stop</button>
     </div>
     <div id="mini-map" class="glass" aria-label="Floor plan" hidden></div>

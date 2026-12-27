@@ -9,6 +9,7 @@ from typing import NamedTuple
 from .designs import DESIGNS
 from .paths import ASSETS, BUILD, PROJECT, SURROUNDINGS, TEXTURES, fresh_folder
 from .pictures.loading_plan import draw_loading_plan
+from .pictures.phone_copies import save_phone_copies
 from .pictures.surroundings import SKIES, render_surroundings, save_outside_walls
 from .pictures.textures import paint_textures
 from .pipeline.denoising import denoise_lightmap
@@ -126,6 +127,7 @@ def main():
             print(draw_loading_plan())
         else:
             BUILDERS[part](options)
+            save_phone_copies(output)
             print(f"Finished {part} in {output}", flush=True)
 
 

@@ -23,13 +23,20 @@ import { updateFurniture } from './scene/visibility.ts';
 import { outsideMode, state } from './state.ts';
 import { setUpAbout } from './ui/about.ts';
 import { byId } from './ui/dom.ts';
-import { markRequestedDesign, refreshMovie, setUpHomeSwitches } from './ui/home-switches.ts';
+import {
+  markRequestedDesign,
+  prepareDayView,
+  refreshMovie,
+  setUpHomeSwitches,
+} from './ui/home-switches.ts';
 import { setUpJoystick } from './ui/joystick.ts';
 import { drawMiniMap, toggleMiniMap } from './ui/mini-map.ts';
 import { closePanels, setUpPanels } from './ui/panels.ts';
 import { setUpRoomButtons } from './ui/room-dots.ts';
 import { setUpTapeMeasure } from './ui/tape-measure.ts';
 import { takeThumbnails } from './ui/thumbnails.ts';
+import { watchForNewVersion } from './updates/new-version.ts';
+import { saveFilesForNextVisit } from './updates/saved-files.ts';
 
 const ARRIVAL = { turn: -0.7, distance: 1.45, seconds: 2.8 };
 
@@ -106,6 +113,12 @@ function showHome() {
   window.pageRecovery.finish();
 }
 
+async function prepareNextVisit() {
+  if (import.meta.env.PROD) watchForNewVersion();
+  await prepareDayView();
+  if (import.meta.env.PROD) await saveFilesForNextVisit();
+}
+
 function exposeForTests() {
   window.walkthrough = {
     state,
@@ -128,6 +141,7 @@ try {
   await prepareHome();
   showHome();
   exposeForTests();
+  prepareNextVisit();
 } catch (error) {
   console.error(error);
   window.pageRecovery.retry();

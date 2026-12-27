@@ -1,3 +1,4 @@
+import { daylightAt } from '../config/daylight.ts';
 import { DESIGNS, DESIGN_IDS } from '../config/designs.ts';
 import { designSize, received } from '../loading/downloads.ts';
 import { isFlying } from '../navigation/flight.ts';
@@ -8,8 +9,10 @@ import { updateSize } from '../rendering/viewport.ts';
 import { captureZoneReflections } from '../rendering/zone-reflections.ts';
 import {
   areEmptyRoomsReady,
+  fetchDayView,
   fetchDesign,
   fetchEmptyRoomLightmaps,
+  isDayViewReady,
   isDesignReady,
 } from '../scene/home-files.ts';
 import { showDesign, updateLightmaps } from '../scene/home.ts';
@@ -134,6 +137,22 @@ function toggleFurniture() {
   });
 }
 
+let isDayViewComing = false;
+
+export async function prepareDayView() {
+  if (isDayViewComing || isDayViewReady()) return;
+  isDayViewComing = true;
+  try {
+    await fetchDayView();
+  } catch (error) {
+    console.warn(error);
+    return;
+  } finally {
+    isDayViewComing = false;
+  }
+  if (daylightAt(state.hour).evening < 1) relight();
+}
+
 function toggleLamps() {
   state.lampsOn = !state.lampsOn;
   setPressed('lamps-switch', state.lampsOn);
@@ -153,6 +172,7 @@ function changeTime() {
   byId('clock').textContent = clock;
   slider.setAttribute('aria-valuetext', clock);
   relight();
+  prepareDayView();
 }
 
 export function setUpHomeSwitches() {

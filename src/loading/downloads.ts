@@ -1,27 +1,43 @@
 import manifest from 'virtual:asset-manifest';
 import { DEFAULT_DESIGN, DESIGNS } from '../config/designs.ts';
+import { isTouch } from '../config/quality.ts';
 import type { Design } from '../types.ts';
 import { showProgress } from './progress.ts';
+
+const PHONE_FOLDER = 'phone/';
+export const DAY_VIEW = 'surroundings/day.webp';
 
 const isEmptyRoomFile = (path: string) => path.includes('/empty-');
 const isOtherDesign = (path: string) =>
   path.startsWith('designs/') && !path.startsWith(`${DESIGNS[DEFAULT_DESIGN].folder}/`);
 
+export const assetPaths = Object.keys(manifest).filter((path) => !path.startsWith(PHONE_FOLDER));
+
+// Phones get smaller copies of large pictures.
+function fileFor(path: string) {
+  const phoneCopy = PHONE_FOLDER + path;
+  return isTouch && phoneCopy in manifest ? phoneCopy : path;
+}
+
 const totalSize = (wanted: (path: string) => boolean) =>
-  Object.entries(manifest).reduce((sum, [path, file]) => sum + (wanted(path) ? file.size : 0), 0);
+  assetPaths.filter(wanted).reduce((sum, path) => sum + manifest[fileFor(path)].size, 0);
 
-const firstVisitSize = totalSize((path) => !isEmptyRoomFile(path) && !isOtherDesign(path));
+const firstVisitSize = totalSize(
+  (path) => !isEmptyRoomFile(path) && !isOtherDesign(path) && path !== DAY_VIEW,
+);
 let receivedSize = 0;
+const usedPaths = new Set<string>();
 
-export const assetPaths = Object.keys(manifest);
 export const designSize = (design: Design) =>
   totalSize((path) => path.startsWith(`${design.folder}/`) && !isEmptyRoomFile(path));
 export const received = () => receivedSize;
+export const isAlreadyUsed = (path: string) => usedPaths.has(path);
+export const versionOf = (path: string) => manifest[fileFor(path)].version;
+export const urlOf = (path: string) =>
+  `${import.meta.env.BASE_URL}assets/${fileFor(path)}?v=${versionOf(path)}`;
 
 export async function download(path: string, { counted = true } = {}): Promise<Blob> {
-  const response = await fetch(
-    `${import.meta.env.BASE_URL}assets/${path}?v=${manifest[path].version}`,
-  );
+  const response = await fetch(urlOf(path));
   if (!response.ok || !response.body) throw new Error(`${path} ${response.status}`);
   const reader = response.body.getReader();
   const chunks: BlobPart[] = [];
@@ -33,6 +49,7 @@ export async function download(path: string, { counted = true } = {}): Promise<B
     receivedSize += value.length;
     showProgress(Math.min(99, Math.round((receivedSize / firstVisitSize) * 100)));
   }
+  usedPaths.add(path);
   return new Blob(chunks);
 }
 

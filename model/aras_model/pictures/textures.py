@@ -209,7 +209,7 @@ def _paint_rugs(paint):
     groove = 0.075 * np.exp(-(((stripe - 0.5) / 0.06) ** 2))
     shade = 0.05 * (stripe < 0.5) * np.clip(stripe * 2, 0, 1)
     color = 0.86 - groove - shade + fibres
-    paint.save("rug1", color, _blur(color, 1) * 9, 1.2)
+    paint.save("rug1", color)
 
     stripe = ((_waves(paint, 3) * 0.42 + ROWS * 1.0 + COLUMNS * 2.6) * 1.7) % 1
     swell = 1.4 * np.sin(5 * ROWS + 3 * COLUMNS + 1) * np.cos(3 * COLUMNS - 2 * ROWS)

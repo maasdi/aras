@@ -1,8 +1,9 @@
 import type { Group, Texture } from 'three';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DEFAULT_DESIGN, DESIGNS } from '../config/designs.ts';
 import { quality } from '../config/quality.ts';
-import { assetPaths, download, downloadJson } from '../loading/downloads.ts';
+import { DAY_VIEW, assetPaths, download, downloadJson } from '../loading/downloads.ts';
 import { loadTexture } from '../loading/textures.ts';
 import { provideTextures } from '../rendering/materials.ts';
 import type {
@@ -14,9 +15,11 @@ import type {
   SceneFile,
 } from '../types.ts';
 import { type FacadeWall, buildFacade } from './facade.ts';
-import { setOutsideViews } from './surroundings.ts';
+import { setDayView, setEveningView } from './surroundings.ts';
 
 const BATHROOM_FOLDER = 'bathroom';
+
+const modelLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 export interface LoadedModel {
   model: Group;
@@ -74,7 +77,7 @@ async function loadLightmapPair(folder: string, name: string, { counted = true }
 async function loadModel(folder: string): Promise<LoadedModel> {
   const loadScene = async () => {
     const file = await download(`${folder}/home.glb`);
-    return new GLTFLoader().parseAsync(await file.arrayBuffer(), '');
+    return modelLoader.parseAsync(await file.arrayBuffer(), '');
   };
   const [{ scene }, { mats, col }] = await Promise.all([
     loadScene(),
@@ -146,15 +149,21 @@ async function fetchSurfaceTextures() {
 }
 
 async function fetchSurroundings() {
-  const loadView = (name: string) =>
-    loadTexture(`surroundings/${name}.webp`, { maxSize: quality.panoramaSize });
-  const [day, evening, walls] = await Promise.all([
-    loadView('day'),
-    loadView('evening'),
+  const [evening, walls] = await Promise.all([
+    loadTexture('surroundings/evening.webp', { maxSize: quality.panoramaSize }),
     downloadJson<FacadeWall[]>('surroundings/facade.json'),
   ]);
-  setOutsideViews({ day, evening });
+  setEveningView(evening);
   buildFacade(walls);
+}
+
+let hasDayView = false;
+export const isDayViewReady = () => hasDayView;
+
+// The home opens at sunset, so the view by day can come later.
+export async function fetchDayView() {
+  setDayView(await loadTexture(DAY_VIEW, { maxSize: quality.panoramaSize, counted: false }));
+  hasDayView = true;
 }
 
 export async function fetchFirstVisit() {

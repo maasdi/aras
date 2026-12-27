@@ -36,7 +36,12 @@ ground.position.y = -0.06;
 
 scene.add(sky, ground);
 
-export function setOutsideViews({ day, evening }: { day: THREE.Texture; evening: THREE.Texture }) {
-  sky.material.uniforms.dayView.value = day;
-  sky.material.uniforms.eveningView.value = evening;
+export function setEveningView(view: THREE.Texture) {
+  const { eveningView, dayView } = sky.material.uniforms;
+  eveningView.value = view;
+  dayView.value ??= view;
+}
+
+export function setDayView(view: THREE.Texture) {
+  sky.material.uniforms.dayView.value = view;
 }
