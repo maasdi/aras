@@ -1,5 +1,5 @@
 import { planToWorld } from '../config/plan.ts';
-import { ROOMS, roomNumber } from '../config/rooms.ts';
+import { ROOMS, roomInDesign, roomNumber } from '../config/rooms.ts';
 import { camera } from '../rendering/stage.ts';
 import { state } from '../state.ts';
 import type { Room, RoomId } from '../types.ts';
@@ -36,7 +36,8 @@ export function setUpRoomButtons({
 
 export function placeRoomDots() {
   if (state.mode !== 'plan') return;
-  for (const { id, marker } of ROOMS) {
+  for (const room of ROOMS) {
+    const { id, marker } = roomInDesign(room, state.design);
     const spot = planToWorld(...marker, MARKER_HEIGHT).project(camera);
     const x = ((spot.x + 1) / 2) * innerWidth;
     const y = ((1 - spot.y) / 2) * innerHeight;

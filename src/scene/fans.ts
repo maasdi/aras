@@ -11,7 +11,7 @@ const SECONDS_TO_FULL_SPEED = 2;
 
 const SEEN_FROM: Record<FanId, RoomId[]> = {
   living: ['living', 'dining', 'kitchen', 'entry', 'hall', 'balcony'],
-  master: ['master', 'hall'],
+  master: ['master', 'hall', 'bath1'],
   bed2: ['bed2', 'hall'],
 };
 

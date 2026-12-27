@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
-import { DESIGNS } from '../../src/config/designs.ts';
+import { DESIGNS, DESIGN_IDS } from '../../src/config/designs.ts';
 import { planToWorld } from '../../src/config/plan.ts';
 import { ROOMS, findRoom, roomAt, roomInDesign, roomNumber } from '../../src/config/rooms.ts';
 
-test.each(ROOMS)('$name contains its own marker', (room) => {
-  expect(roomAt(planToWorld(...room.marker))?.id).toBe(room.id);
+test.each(ROOMS)('$name contains its own marker in every design', (room) => {
+  for (const design of DESIGN_IDS)
+    expect(roomAt(planToWorld(...roomInDesign(room, design).marker))?.id).toBe(room.id);
 });
 
 test('nothing is found outside the home', () => {

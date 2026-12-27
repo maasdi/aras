@@ -39,8 +39,11 @@ test('the fans turn only in the furnished Walnut Café', async ({ home, page }) 
     );
     await expect.poll(() => isTurning(fan)).toBe(true);
   }
+  await page.evaluate(() => window.walkthrough.standAt([1120, 1150, 1.55], [1246, 500, 2.4]));
+  await page.waitForTimeout(1500);
+  expect(await isTurning('master')).toBe(true);
   await home.press('fans-switch');
-  await expect.poll(() => isTurning('bed2')).toBe(false);
+  await expect.poll(() => isTurning('master')).toBe(false);
 
   await home.setFurniture(false);
   await expect(home.element('fans-switch')).toBeHidden();

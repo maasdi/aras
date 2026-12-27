@@ -35,7 +35,7 @@ export interface Design {
   name: string;
   folder: string;
   movie?: string;
-  rooms?: Partial<Record<RoomId, Partial<Pick<Room, 'note' | 'stand' | 'lookAt'>>>>;
+  rooms?: Partial<Record<RoomId, Partial<Pick<Room, 'note' | 'stand' | 'lookAt' | 'marker'>>>>;
 }
 
 export interface Look {

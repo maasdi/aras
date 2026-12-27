@@ -18,7 +18,9 @@ header .cta {
 }
 #title {
   pointer-events: none;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  text-shadow:
+    0 0 3px rgba(0, 0, 0, 0.75),
+    0 1px 10px rgba(0, 0, 0, 0.7);
 }
 h1 {
   font-size: 15px;
@@ -29,7 +31,7 @@ h1 {
 }
 #location {
   font-size: 13px;
-  color: var(--soft);
+  color: var(--cream);
 }
 #room-list button {
   display: flex;

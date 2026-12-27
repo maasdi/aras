@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import { planToWorld } from '../config/plan.ts';
 import { scene } from '../rendering/stage.ts';
+import type { PlanPoint } from '../types.ts';
 
-const LID_HEIGHT = 2.513;
+const LID_HEIGHT = 2.519;
 const LID_BRIGHTNESS = 1.25;
 const TRIANGLES = [0, 1, 2, 0, 2, 3];
+
+const PANEL_CORNER_RADIUS = 13;
+const PANEL_CORNER_STEPS = 6;
 
 type Position = [x: number, y: number, z: number];
 export type FacadeWall = [
@@ -17,6 +21,33 @@ export type FacadeWall = [
   normalX: number,
   normalY: number,
 ];
+
+const rectangle = (left: number, top: number, right: number, bottom: number): PlanPoint[] => [
+  [left, bottom],
+  [right, bottom],
+  [right, top],
+  [left, top],
+];
+
+function roundedCorner(left: number, bottom: number): PlanPoint[] {
+  const centre: PlanPoint = [left + PANEL_CORNER_RADIUS, bottom - PANEL_CORNER_RADIUS];
+  const arc = Array.from({ length: PANEL_CORNER_STEPS + 1 }, (_, step): PlanPoint => {
+    const angle = (Math.PI / 2) * (step / PANEL_CORNER_STEPS);
+    return [
+      centre[0] - PANEL_CORNER_RADIUS * Math.cos(angle),
+      centre[1] + PANEL_CORNER_RADIUS * Math.sin(angle),
+    ];
+  });
+  return [centre, ...arc];
+}
+
+const DUCT_LIDS = [rectangle(514, 1454, 896, 1499), rectangle(514, 1407, 604, 1499)];
+const SOFA_WALL_PANEL_LIDS = [
+  rectangle(713, 352, 720, 694),
+  roundedCorner(713, 707),
+  rectangle(726, 700, 929, 707),
+];
+const LIDS = [...DUCT_LIDS, ...SOFA_WALL_PANEL_LIDS];
 
 export const facade = new THREE.Mesh(
   new THREE.BufferGeometry(),
@@ -56,18 +87,12 @@ export function buildFacade(walls: FacadeWall[]) {
       addVertex(corners[index], brightness * (0.55 + (0.45 * corners[index][1]) / 3));
   }
 
-  const addLid = (from: THREE.Vector3, to: THREE.Vector3) => {
-    const corners: Position[] = [
-      [from.x, LID_HEIGHT, from.z],
-      [to.x, LID_HEIGHT, from.z],
-      [to.x, LID_HEIGHT, to.z],
-      [from.x, LID_HEIGHT, to.z],
-    ];
-    for (const index of TRIANGLES) addVertex(corners[index], LID_BRIGHTNESS);
-  };
-  const ductCorner = planToWorld(514, 1499);
-  addLid(ductCorner, planToWorld(896, 1454));
-  addLid(ductCorner, planToWorld(604, 1407));
+  for (const lid of LIDS) {
+    const corners = lid.map(([x, y]) => planToWorld(x, y, LID_HEIGHT).toArray());
+    for (let next = 2; next < corners.length; next++)
+      for (const corner of [corners[0], corners[next - 1], corners[next]])
+        addVertex(corner, LID_BRIGHTNESS);
+  }
 
   facade.geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   facade.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
