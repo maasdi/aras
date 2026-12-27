@@ -150,6 +150,7 @@ export const test = base.extend<{ home: HomePage }>({
 
 export const PHONE = { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true };
 export const SMALL_PHONE = { ...PHONE, viewport: { width: 360, height: 780 } };
+export const SIDEWAYS_PHONE = { ...PHONE, viewport: { width: 780, height: 390 } };
 export const COMPUTER = { viewport: { width: 900, height: 620 } };
 
 export { expect };

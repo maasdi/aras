@@ -1,6 +1,7 @@
 """Walls, floors, ceilings and skirting boards, built from the floor plan."""
 
 import itertools
+from collections import defaultdict
 from functools import cache
 from typing import NamedTuple
 
@@ -224,6 +225,35 @@ class _Surfaces:
             self.add_level("cap", rectangle, WALL_TOP_HEIGHT, 1)
 
 
+def _line_through(start, end):
+    """Which way a straight edge runs, and the line that it lies on."""
+    axis = max((0, 1, 2), key=lambda i: abs(end[i] - start[i]))
+    return axis, tuple(round(start[i], 5) for i in (0, 1, 2) if i != axis)
+
+
+def _share_corners(faces_by_material):
+    """Adds the corners of neighbouring pieces to every edge, so no light shows between them."""
+    corners = {corner for faces in faces_by_material.values() for face in faces for corner in face}
+    on_line = defaultdict(set)
+    for corner in corners:
+        for axis in (0, 1, 2):
+            line = tuple(round(corner[i], 5) for i in (0, 1, 2) if i != axis)
+            on_line[axis, line].add(corner)
+
+    def outline(face):
+        for start, end in zip(face, [*face[1:], face[0]]):
+            yield start
+            axis, line = _line_through(start, end)
+            low, high = sorted((start[axis], end[axis]))
+            between = [c for c in on_line[axis, line] if low + 1e-5 < c[axis] < high - 1e-5]
+            yield from sorted(between, key=lambda c: abs(c[axis] - start[axis]))
+
+    return {
+        material: [list(outline(face)) for face in faces]
+        for material, faces in faces_by_material.items()
+    }
+
+
 def _build_skirting(skirting):
     if skirting.room not in ROOMS_WITH_SKIRTING or skirting.end - skirting.start <= 0.03:
         return
@@ -263,7 +293,7 @@ def build_shell():
     surfaces.add_walls()
     surfaces.add_floors_and_ceilings()
     surfaces.add_wall_tops()
-    for material, faces in surfaces.by_material.items():
+    for material, faces in _share_corners(surfaces.by_material).items():
         mesh = bmesh.new()
         for corners in faces:
             mesh.faces.new([mesh.verts.new(corner) for corner in corners])

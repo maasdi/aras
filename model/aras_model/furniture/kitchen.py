@@ -38,7 +38,7 @@ def _units_start():
     return FRIDGE_WALL + (CLEANING_CUPBOARD_WIDTH if home.is_walnut else 0)
 
 
-def _cabinet_fronts(edges, heights, y):
+def _cabinet_fronts(edges, heights, y, has_handles=True):
     for x0, x1 in itertools.pairwise(edges):
         for z0, z1 in heights:
             box(
@@ -52,7 +52,7 @@ def _cabinet_fronts(edges, heights, y):
                 0.0015,
                 1,
             )
-            if home.is_walnut:
+            if home.is_walnut and has_handles:
                 _handle(x0, x1, y, z0, z1)
 
 
@@ -82,12 +82,11 @@ def _lower_cabinets():
     box(SIDE_FRONT + 0.07, FRONT - 0.07, 0, SIDE_BACK, south, 0.09, "black", 0)
     add_collider(plan_x(514), BACK, SIDE_BACK, FRONT)
     add_collider(SIDE_FRONT, FRONT, SIDE_BACK, SIDE_END)
-    for edges, heights in (
-        ((west, plan_x(690)), [(0.09, 0.84)]),
-        ((plan_x(690), plan_x(780)), [(0.09, 0.33), (0.345, 0.58), (0.595, 0.84)]),
-        ((plan_x(780), SIDE_FRONT), [(0.09, 0.84)]),
-    ):
-        _cabinet_fronts(edges, heights, FRONT - 0.02)
+    under_hob = (plan_x(690), plan_x(780))
+    drawers = [(0.09, 0.33), (0.345, 0.58), (0.595, 0.84)]
+    _cabinet_fronts((west, under_hob[0]), [(0.09, 0.84)], FRONT - 0.02)
+    _cabinet_fronts(under_hob, drawers, FRONT - 0.02, has_handles=not home.is_walnut)
+    _cabinet_fronts((under_hob[1], SIDE_FRONT), [(0.09, 0.84)], FRONT - 0.02)
     edges = [FRONT, plan_y(1340), plan_y(1280)]
     for y0, y1 in itertools.pairwise(edges):
         box(

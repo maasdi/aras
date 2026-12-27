@@ -20,6 +20,7 @@ export const DESIGNS: Record<DesignId, Design> = {
       dining: { note: 'Dark round table and plant shelves' },
       kitchen: { note: 'Marble bar with two stools' },
       entry: { note: 'Shoe cabinet and big mirror' },
+      master: { note: 'Make-up table and tall leaning mirror' },
       bed2: { note: 'Single bed and work desk', lookAt: [835, 370, 0.95] },
     },
   },

@@ -14,6 +14,7 @@ from .decor import downlight, switch
 
 ENTRY_CEILING = 2.5
 LIVING_CEILING = 2.85
+DOOR_TRIM = 0.05
 
 
 def _ceiling_edge():
@@ -103,23 +104,24 @@ def ceilings():
 def door_frame(left, top, right, bottom, runs_along_x):
     x0, y1, x1, y0 = plan_x(left), plan_y(top), plan_x(right), plan_y(bottom)
     jamb = 0.045
-    reach = 0.012
+    trim_depth = 0.016
+    sunk = 0.004
     if runs_along_x:
-        box(x0, y0 - reach, 0, x0 + jamb, y1 + reach, 2.15, "doorframe")
-        box(x1 - jamb, y0 - reach, 0, x1, y1 + reach, 2.15, "doorframe")
-        box(x0, y0 - reach, 2.105, x1, y1 + reach, 2.15, "doorframe")
-        for back, front in ((y0 - reach - 0.004, y0 + 0.0), (y1, y1 + reach + 0.004)):
-            box(x0 - 0.05, back, 0, x0 + 0.01, front, 2.2, "doorframe", 0.002, 1)
-            box(x1 - 0.01, back, 0, x1 + 0.05, front, 2.2, "doorframe", 0.002, 1)
-            box(x0 + 0.01, back, 2.14, x1 - 0.01, front, 2.2, "doorframe", 0.002, 1)
+        box(x0, y0, 0, x0 + jamb, y1, 2.15, "doorframe")
+        box(x1 - jamb, y0, 0, x1, y1, 2.15, "doorframe")
+        box(x0, y0, 2.105, x1, y1, 2.15, "doorframe")
+        for back, front in ((y0 - trim_depth, y0 + sunk), (y1 - sunk, y1 + trim_depth)):
+            box(x0 - DOOR_TRIM, back, 0, x0 + 0.01, front, 2.2, "doorframe", 0)
+            box(x1 - 0.01, back, 0, x1 + DOOR_TRIM, front, 2.2, "doorframe", 0)
+            box(x0 + 0.01, back, 2.14, x1 - 0.01, front, 2.2, "doorframe", 0)
     else:
-        box(x0 - reach, y0, 0, x1 + reach, y0 + jamb, 2.15, "doorframe")
-        box(x0 - reach, y1 - jamb, 0, x1 + reach, y1, 2.15, "doorframe")
-        box(x0 - reach, y0, 2.105, x1 + reach, y1, 2.15, "doorframe")
-        for back, front in ((x0 - reach - 0.004, x0), (x1, x1 + reach + 0.004)):
-            box(back, y0 - 0.05, 0, front, y0 + 0.01, 2.2, "doorframe", 0.002, 1)
-            box(back, y1 - 0.01, 0, front, y1 + 0.05, 2.2, "doorframe", 0.002, 1)
-            box(back, y0 + 0.01, 2.14, front, y1 - 0.01, 2.2, "doorframe", 0.002, 1)
+        box(x0, y0, 0, x1, y0 + jamb, 2.15, "doorframe")
+        box(x0, y1 - jamb, 0, x1, y1, 2.15, "doorframe")
+        box(x0, y0, 2.105, x1, y1, 2.15, "doorframe")
+        for back, front in ((x0 - trim_depth, x0 + sunk), (x1 - sunk, x1 + trim_depth)):
+            box(back, y0 - DOOR_TRIM, 0, front, y0 + 0.01, 2.2, "doorframe", 0)
+            box(back, y1 - 0.01, 0, front, y1 + DOOR_TRIM, 2.2, "doorframe", 0)
+            box(back, y0 + 0.01, 2.14, front, y1 - 0.01, 2.2, "doorframe", 0)
 
 
 def door_leaf(x0, y0, x1, y1, handle):

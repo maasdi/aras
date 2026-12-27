@@ -158,7 +158,7 @@ def shoe_cabinet():
     y0, y1, height = 1.84, 3.36, 0.82
     _shoe_cabinet(wall, y0, y1, wall + 0.34, height)
     _entry_mirror(wall)
-    x = wall + 0.17
+    x = wall + 0.2
     lamp = y0 + 0.22
     revolve(
         [(0, 0), (0.075, 0), (0.075, 0.012), (0.01, 0.018), (0.01, 0.3), (0, 0.3)],

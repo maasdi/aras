@@ -16,7 +16,8 @@ const model = await files.read(input);
 await model.transform(
   weld(),
   quantize({
-    quantizePosition: 14,
+    quantizePosition: 16,
+    quantizationVolume: 'scene',
     quantizeNormal: 8,
     quantizeTexcoord: 14,
     pattern: /^(POSITION|NORMAL)$/,

@@ -35,6 +35,12 @@
   }
 }
 @media (max-height: 520px) {
+  #rooms-panel {
+    width: min(560px, 100%);
+  }
+  #room-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
   #compass span,
   #card-number,
   #card-note {

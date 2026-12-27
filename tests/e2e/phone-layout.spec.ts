@@ -1,4 +1,4 @@
-import { PHONE, SMALL_PHONE, expect, test } from './support/home-page.ts';
+import { PHONE, SIDEWAYS_PHONE, SMALL_PHONE, expect, test } from './support/home-page.ts';
 
 const SMALLEST_BUTTON = 43.5;
 
@@ -76,3 +76,18 @@ for (const [device, options] of Object.entries({ phone: PHONE, 'small phone': SM
       await expectFit('walking with map and notice');
     });
   });
+
+test.describe('phone held sideways', () => {
+  test.use(SIDEWAYS_PHONE);
+
+  test('every menu fits without scrolling', async ({ home }) => {
+    await home.press('walk-button');
+    for (const menu of ['design', 'rooms', 'light', 'more']) {
+      await home.press(`${menu}-button`);
+      const panel = home.element(`${menu}-panel`);
+      await expect(panel).toBeVisible();
+      const hiddenHeight = await panel.evaluate((box) => box.scrollHeight - box.clientHeight);
+      expect(hiddenHeight, menu).toBe(0);
+    }
+  });
+});

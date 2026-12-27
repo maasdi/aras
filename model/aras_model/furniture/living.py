@@ -29,6 +29,7 @@ from ..geometry import (
 from ..plan import plan_x, plan_y
 from ..scene import add_collider, home, point_light, strip_light
 from .decor import seat_placement, switch, trailing_plant, vase
+from .structure import DOOR_TRIM
 
 WEST = plan_x(301)
 EAST = plan_x(719)
@@ -45,7 +46,7 @@ def _wall_panel_strip(path):
 
 def panelled_wall():
     """Panels behind the sofa that bend around the corner into the hall."""
-    corner_y, end = plan_y(701), plan_x(925)
+    corner_y, end = plan_y(701), plan_x(934) - DOOR_TRIM
     radius = 0.1
     x, y = EAST - 0.035, corner_y - 0.035
     seam = 0.002
@@ -64,11 +65,12 @@ def panelled_wall():
         for t in [pi / 2 * i / 10 for i in range(11)]
     ]
     _wall_panel_strip([(x, edges[-1] - seam), *bend, (bend[-1][0] + 0.2, y)])
-    edges = [bend[-1][0] + 0.2, bend[-1][0] + 0.8, end]
+    edges = [bend[-1][0] + 0.2, bend[-1][0] + 0.8, end + seam]
     for left, right in itertools.pairwise(edges):
         _wall_panel_strip([(left + seam, y), (right - seam, y)])
-    box(EAST - 0.02, plan_y(352), 0, EAST - 0.001, corner_y + 0.1, PANEL_TOP, "black", 0)
-    box(EAST + 0.1, corner_y - 0.02, 0, end, corner_y - 0.001, PANEL_TOP, "black", 0)
+    backing = 0.02
+    box(EAST - 0.02, plan_y(352) - backing, 0, EAST - 0.001, corner_y + 0.1, PANEL_TOP, "black", 0)
+    box(EAST + 0.1, corner_y - 0.02, 0, end - backing, corner_y - 0.001, PANEL_TOP, "black", 0)
     add_collider(EAST - 0.04, corner_y - 0.04, end, plan_y(352))
     switch(plan_x(752), y, 1.2, 0, -1, 0.15)
 
