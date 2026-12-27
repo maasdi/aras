@@ -7,7 +7,10 @@ const rounded = (position: number[]) => position.map((value) => value.toFixed(2)
 
 test('changing design while walking keeps you in place', async ({ home }) => {
   await home.press('walk-button');
+  await home.waitUntilStill();
+  const start = rounded(await home.cameraPosition());
   await home.press('room-dining');
+  await expect.poll(async () => rounded(await home.cameraPosition())).not.toBe(start);
   await home.waitUntilStill();
   const position = rounded(await home.cameraPosition());
   await home.chooseDesign('walnut-cafe');
