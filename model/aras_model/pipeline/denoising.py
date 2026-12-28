@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw
 from pyoidn.denoise import denoise as remove_grain
 from scipy.ndimage import (
     binary_dilation,
+    binary_opening,
     distance_transform_edt,
     find_objects,
     gaussian_filter,
@@ -25,6 +26,8 @@ HIDDEN_EDGE = 3
 SMALLEST_STRIP = 40
 BRIGHT_SHARE = 98
 SMALLEST_VISIBLE_PART = 8
+NARROW_PART = 7
+NARROW_PART_BLUR = 8
 SMOOTH_JOIN = 0.78
 FLAT_TRIANGLE_PIXELS = 75
 SPREAD_STEPS = 40
@@ -90,7 +93,7 @@ def _find_hidden(brightness, core, darkest):
     return _without_specks(hidden, SMALLEST_HIDDEN_SPOT)
 
 
-def _visible_part(light, inside, core):
+def _visible_part(light, inside, core, is_rounded):
     """Leaves out hidden spots and their dim surroundings, but keeps narrow lit strips."""
     brightness = light.max(2)
     darkest = HIDDEN_BRIGHTNESS * _typical_brightness(brightness[inside])
@@ -98,12 +101,24 @@ def _visible_part(light, inside, core):
     if not hidden.any():
         return core
     clear = core & ~binary_dilation(hidden, iterations=HIDDEN_EDGE)
+    if not is_rounded:
+        clear = _without_specks(clear, SMALLEST_STRIP)
     lit = inside & (brightness > darkest)
     if clear.any():
         is_far = distance_transform_edt(~clear) > HIDDEN_EDGE + 1
         lit = _without_specks(lit & is_far, SMALLEST_STRIP)
     visible = clear | lit
     return visible if visible.sum() > SMALLEST_VISIBLE_PART else core
+
+
+def _smooth_narrow_parts(light, visible):
+    """A narrow strip beside furniture has too few pixels to remove its grain, so stripes remain."""
+    wide = binary_opening(visible, np.ones((NARROW_PART, NARROW_PART)))
+    narrow = _without_specks(visible & ~binary_dilation(wide, iterations=2), SMALLEST_STRIP)
+    if not narrow.any():
+        return light
+    is_nearest = _nearest(~visible, narrow)
+    return np.where(is_nearest[..., None], _blur_known(light, narrow, NARROW_PART_BLUR), light)
 
 
 def _denoise(light):
@@ -114,13 +129,13 @@ def _denoise(light):
     return np.asarray(clean)[:height, :width]
 
 
-def _clean_chart(light, inside):
+def _clean_chart(light, inside, is_rounded):
     """The clean light of one chart, or nothing when no light was measured."""
     light = np.minimum(light, BRIGHTEST)
     depth = distance_transform_edt(np.pad(inside, 1))[1:-1, 1:-1]
     thickness = depth.max()
     core = inside & (depth > 1.5) if thickness > THIN_CHART else inside
-    visible = _visible_part(light, inside, core)
+    visible = _visible_part(light, inside, core, is_rounded)
 
     is_large = thickness > SMALLEST_DENOISED_CHART
     margin = 16 if is_large else 6
@@ -131,19 +146,21 @@ def _clean_chart(light, inside):
     if is_large:
         light = np.where(visible[..., None], light, _blur_known(light, visible, 3))
         light = _blur_known(_denoise(light), visible, 1.3)
+        if not is_rounded:
+            light = _smooth_narrow_parts(light, visible)
     else:
         light = _blur_known(light, visible, 3)
     return light[margin:-margin, margin:-margin]
 
 
-def _clean_charts(light, chart_numbers):
+def _clean_charts(light, chart_numbers, is_rounded):
     clean = np.zeros_like(light)
     is_done = np.zeros(chart_numbers.shape, bool)
     for number, area in enumerate(find_objects(chart_numbers), 1):
         if area is None:
             continue
         inside = chart_numbers[area] == number
-        chart_light = _clean_chart(light[area], inside)
+        chart_light = _clean_chart(light[area], inside, is_rounded)
         if chart_light is not None:
             clean[area][inside] = chart_light[inside]
             is_done[area] |= inside
@@ -280,7 +297,7 @@ def denoise_lightmap(raw_path, charts_path, output, has_rounded_joins=False):
     light = np.nan_to_num(np.load(raw_path).astype("f4"))
     resolution = light.shape[0]
     charts = Charts.load(charts_path, resolution)
-    clean, is_done = _clean_charts(light, charts.draw(resolution))
+    clean, is_done = _clean_charts(light, charts.draw(resolution), has_rounded_joins)
     if has_rounded_joins:
         clean = _match_joins(clean, charts)
     _to_picture(_nearest(~is_done, clean)).save(output, quality=WEBP_QUALITY, method=4)

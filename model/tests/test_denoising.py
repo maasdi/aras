@@ -62,3 +62,19 @@ def test_each_side_of_a_narrow_rim_keeps_its_own_light(tmp_path):
     middle, left, right = SIZE // 2, round(0.1 * SIZE) + 2, round(0.9 * SIZE) - 3
     expected = [((level / 8) ** (1 / 2.4) * 1.055 - 0.055) * 255 for level in (4, 0.4)]
     assert np.allclose(clean[middle, [left, right]], expected, atol=12)
+
+
+def test_a_narrow_grainy_strip_beside_furniture_has_no_stripes(tmp_path):
+    light = np.zeros((SIZE, SIZE, 3), "f2")
+    start = round(0.1 * SIZE)
+    strip = slice(start, start + 6)
+    grain = np.random.default_rng(5).uniform(0.3, 0.7, (SIZE, 6, 1))
+    light[:, strip] = grain
+    np.save(tmp_path / "raw.npy", light)
+    _save_square_chart(tmp_path / "charts.npz")
+
+    denoise_lightmap(tmp_path / "raw.npy", tmp_path / "charts.npz", tmp_path / "clean.webp")
+
+    clean = np.asarray(Image.open(tmp_path / "clean.webp").convert("L")).astype(float)
+    along = clean[start + 4 : SIZE - start - 4, strip].mean(1)
+    assert along.max() - along.min() < 4
